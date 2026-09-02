@@ -6,3 +6,8 @@ backend/app/__pycache__/
 backend/tests/__pycache__/
 .pytest_cache/
 *.pyc
+*_pycache_/
+*.zip
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts

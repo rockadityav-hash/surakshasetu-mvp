@@ -4,9 +4,11 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .capacity import calculate_capacity
-from .models import CapacityInput, PriorityInput, StaticRiskInput
+from .connectors import connector_catalogue, demo_import_jobs
+from .models import CapacityInput, ConfidenceInput, PriorityInput, RedZoneRiskInput, RiskWeightsInput, RouteInput, StaticRiskInput
+from .routes import compute_google_routes
 from .sample_data import ALERTS, DATA_SOURCES, VILLAGES
-from .scoring import calculate_immediate_priority, calculate_static_risk
+from .scoring import RED_ZONE_WEIGHTS, calculate_confidence, calculate_immediate_priority, calculate_red_zone_risk, calculate_static_risk
 
 app = FastAPI(
     title="SurakshaSetu API",
@@ -14,6 +16,10 @@ app = FastAPI(
     description="Explainable hazard, capacity and official-review prioritisation API. Outputs are decision support only.",
 )
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+# Demonstration configuration store. Production must persist versioned weights in
+# the database and audit every administrator change.
+risk_weights = dict(RED_ZONE_WEIGHTS)
 
 
 def demo_role(x_demo_role: str = Header(default="district_officer")) -> str:
@@ -75,3 +81,47 @@ def capacity(payload: CapacityInput, _: str = Depends(demo_role)) -> dict:
     allocated = values.pop("allocated_relocatees")
     legal = values.pop("legally_available")
     return calculate_capacity(values, current, allocated, legal).to_dict()
+
+
+@app.post("/api/v1/scoring/red-zone")
+def red_zone_risk(payload: RedZoneRiskInput, _: str = Depends(demo_role)) -> dict:
+    result = calculate_red_zone_risk(**payload.model_dump(), weights=risk_weights).to_dict()
+    result.update({"weights": risk_weights, "notice": "Human review and official verification are required. This is not an evacuation order."})
+    return result
+
+
+@app.post("/api/v1/scoring/confidence")
+def confidence(payload: ConfidenceInput, _: str = Depends(demo_role)) -> dict:
+    result = calculate_confidence(**payload.model_dump()).to_dict()
+    result["method"] = "source reliability 30%, recency 20%, completeness 20%, cross-source agreement 15%, field verification 15%"
+    return result
+
+
+@app.get("/api/v1/admin/risk-weights")
+def get_risk_weights(_: str = Depends(demo_role)) -> dict:
+    return {"weights": risk_weights, "total": round(sum(risk_weights.values()), 4), "scope": "demonstration process memory"}
+
+
+@app.put("/api/v1/admin/risk-weights")
+def update_risk_weights(payload: RiskWeightsInput, role: str = Depends(demo_role)) -> dict:
+    if role != "administrator":
+        raise HTTPException(status_code=403, detail="Administrator role required to change risk weights")
+    risk_weights.update(payload.model_dump())
+    return {"weights": risk_weights, "total": round(sum(risk_weights.values()), 4), "audit_required": True}
+
+
+@app.get("/api/v1/connectors/status")
+def connector_status(_: str = Depends(demo_role)) -> dict:
+    items = connector_catalogue()
+    return {"items": items, "count": len(items), "live_connectors": 0, "demonstration_connectors": 1}
+
+
+@app.get("/api/v1/import-jobs")
+def import_jobs(state: str | None = None, _: str = Depends(demo_role)) -> dict:
+    items = demo_import_jobs(state)
+    return {"items": items, "count": len(items), "poll_after_seconds": 15}
+
+
+@app.post("/api/v1/routes/compute")
+def compute_routes(payload: RouteInput, _: str = Depends(demo_role)) -> dict:
+    return compute_google_routes(payload)

@@ -6,20 +6,22 @@ SurakshaSetu is a working React + TypeScript and FastAPI MVP for district disast
 
 > **Safety boundary:** SurakshaSetu never issues evacuation, relocation, or land-acquisition orders. Every priority and route recommendation is provisional and displays **Official verification required**. Final action must be verified and authorised by DDMA, SDMA, or another competent authority.
 
-The default pilot is **Rudraprayag, Uttarakhand** because the synthetic demonstration focuses on landslide, rainfall, flood and road-isolation conditions. The interface also demonstrates district selection. Every included operational record is clearly labelled synthetic.
+The default pilot dataset is **Rudraprayag, Uttarakhand** because the synthetic demonstration focuses on landslide, rainfall, flood and road-isolation conditions. A mandatory searchable state gate includes all 28 states and 8 union territories. States without configured data show an honest empty state and never inherit Rudraprayag records.
 
 ## What works
 
-- React + TypeScript responsive command dashboard with district selector.
-- Interactive SVG GIS demonstration with habitation inspection, layer state and provisional route analysis.
+- React + TypeScript responsive government command dashboard with persistent state selection.
+- Google Maps JavaScript integration with an honest coordinate fallback, working layer controls, habitation inspection and provisional route analysis.
+- Seven-language interface: English, Hindi, Bengali, Marathi, Telugu, Tamil and Gujarati.
 - Explainable village risk profiles with component scores, confidence and source lineage.
 - Candidate-site comparison where effective capacity is the minimum essential constraint and land verification can force availability to zero.
-- Filterable relocation-priority queue with verification status.
+- Re-ranking relocation-priority queue with rank, reason, affected people, confidence, timestamps and survey/review actions.
 - Mobile field survey with dynamic score preview, consent, no Aadhaar field, device-local offline draft and later submission flow.
 - Controlled data-upload preview for CSV, GeoJSON, Shapefile ZIP and GeoTIFF.
 - FastAPI endpoints for static risk, immediate priority, capacity, villages, alerts and source metadata.
 - PostGIS schema covering every requested core entity, provenance, audit and rollback metadata.
-- Schema-compatible mock adapters for credential-controlled sources.
+- Modular connector catalogue for NDMA SACHET, IMD, CWC, Bhuvan and INCOIS, labelled reference-only until credentials are configured.
+- Pollable import jobs with imported/updated/failed counts, timestamps and readable errors.
 - Synthetic GeoJSON and CSV import templates.
 - Automated scoring and capacity tests.
 - Docker Compose for React/Nginx, FastAPI and PostGIS.
@@ -102,18 +104,28 @@ uvicorn app.main:app --reload
 
 ## Methodology
 
-Static risk is normalised to 0–100:
+The current red-zone review score is normalised to 0–100 and prioritises human safety:
 
 ```text
-40% hazard probability/intensity
-25% exposed population/buildings
-20% social vulnerability
-15% infrastructure/access weakness
+30% human exposure
+25% evacuation vulnerability
+25% hazard probability/intensity
+12% critical infrastructure
+8% economic and physical assets
 ```
 
 Default display classes are Low 0–24, Moderate 25–49, High 50–74, Very High 75–100. District and hazard thresholds are designed to be configurable. Official classifications always take precedence.
 
 Immediate review priority uses 25% active warning, 25% observed danger, 20% household vulnerability, 15% building weakness and 15% isolation. Each response includes its factor contributions and verification requirement.
+
+Confidence is computed from source reliability (30%), recency (20%), completeness (20%), cross-source agreement (15%) and field verification (15%). Every habitation shows the component values, update time and last field-verification time instead of an unexplained percentage.
+
+## Google Maps configuration
+
+- Frontend: set `VITE_GOOGLE_MAPS_API_KEY` to a browser key restricted to production HTTP referrers and the Maps JavaScript API.
+- Backend: set `GOOGLE_MAPS_ROUTES_API_KEY` to a separate server-side key restricted to the backend IP and Routes API.
+- Set `VITE_API_URL` to the deployed FastAPI origin and add the frontend origin to `CORS_ORIGINS`.
+- With no browser key, the site deliberately displays a coordinate-based preview. With no Routes key, route requests return a clear unavailable response and the UI labels its bundled fallback as demonstration data.
 
 Candidate-site capacity is:
 
