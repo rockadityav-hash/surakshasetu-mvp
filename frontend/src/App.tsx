@@ -4,6 +4,8 @@ import { priorityCases, recommendShelters, shelters, sites, villages, type Candi
 import { I18nProvider, languageOptions, useI18n, type Language } from './i18n'
 import GoogleRiskMap from './GoogleRiskMap'
 import StateGate from './StateGate'
+import NationwideReferenceView from './NationwideReferenceView'
+import { getStateProfile } from './nationwideData'
 
 type ViewId = 'overview' | 'map' | 'villages' | 'capacity' | 'priority' | 'survey' | 'data'
 type ToastState = { title: string; copy: string } | null
@@ -276,7 +278,8 @@ function Application() {
     setStateGateOpen(false)
   }
   const hasConfiguredDataset = selectedState === 'Uttarakhand'
-  const districtLabel = hasConfiguredDataset ? 'Rudraprayag, Uttarakhand' : selectedState ?? t('No state selected')
+  const stateProfile = getStateProfile(selectedState)
+  const districtLabel = hasConfiguredDataset ? 'Rudraprayag, Uttarakhand' : stateProfile ? `${stateProfile.capital} reference · ${stateProfile.name}` : selectedState ?? t('No state selected')
   const nav: [ViewId, string, ReactNode][] = [
     ['overview', t('Overview'), <BarChart3 />], ['map', t('Risk map'), <Map />],
     ['villages', t('Habitations'), <Users />], ['priority', t('Priority queue'), <AlertTriangle />],
@@ -292,29 +295,29 @@ function Application() {
     survey: <SurveyView notify={notify} />,
     data: <DataView notify={notify} />,
   }
-  const content = hasConfiguredDataset ? configuredContent[view] : <StateEmptyView state={selectedState ?? ''} changeState={() => setStateGateOpen(true)} />
+  const content = hasConfiguredDataset ? configuredContent[view] : stateProfile ? <NationwideReferenceView view={view} profile={stateProfile} notify={notify} /> : <StateEmptyView state={selectedState ?? ''} changeState={() => setStateGateOpen(true)} />
 
   return <div className="app-shell">
     <aside className={`sidebar ${menu ? 'open' : ''}`}>
       <button className="brand" onClick={() => changeView('overview')}><span className="brand-emblem"><ShieldCheck /></span><span><strong>SurakshaSetu</strong><small>{t('District risk decision support')}</small></span></button>
-      <div className="authority"><span>{t('Monitoring jurisdiction')}</span><strong>{districtLabel}</strong><small>{hasConfiguredDataset ? t('Demonstration workspace') : t('Awaiting authorised data')}</small></div>
+      <div className="authority"><span>{t('Monitoring jurisdiction')}</span><strong>{districtLabel}</strong><small>{hasConfiguredDataset ? t('Demonstration workspace') : 'Nationwide reference snapshot'}</small></div>
       <nav>
-        <p>{t('Operations')}</p>{nav.slice(0, 4).map(([id, label, icon]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => changeView(id)}><span>{icon}</span>{label}{id === 'priority' && hasConfiguredDataset && <em>4</em>}</button>)}
+        <p>{t('Operations')}</p>{nav.slice(0, 4).map(([id, label, icon]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => changeView(id)}><span>{icon}</span>{label}{id === 'priority' && selectedState && <em>{hasConfiguredDataset ? 4 : 3}</em>}</button>)}
         <p>{t('Preparedness')}</p>{nav.slice(4, 6).map(([id, label, icon]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => changeView(id)}><span>{icon}</span>{label}</button>)}
         <p>{t('Administration')}</p>{nav.slice(6).map(([id, label, icon]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => changeView(id)}><span>{icon}</span>{label}</button>)}
       </nav>
       <div className="sidebar-footer">
-        <div className={`system-state ${apiOnline ? 'online' : ''}`}><i /><div><strong>{apiOnline ? t('API connected') : t('Standalone demo')}</strong><span>{apiOnline ? t('Calculation service available') : t('Synthetic records active')}</span></div></div>
+        <div className={`system-state ${apiOnline ? 'online' : ''}`}><i /><div><strong>{apiOnline ? t('API connected') : hasConfiguredDataset ? t('Standalone demo') : 'Reference snapshot'}</strong><span>{apiOnline ? t('Calculation service available') : hasConfiguredDataset ? t('Synthetic records active') : 'Official baselines · no live feeds'}</span></div></div>
         <label className="role-field"><span>AK</span><div><strong>Ajay Kumar</strong><select value={role} onChange={event => { setRole(event.target.value); notify(t('Role changed'), t(event.target.value)) }}><option value="District Officer">{t('District Officer')}</option><option value="Field Surveyor">{t('Field Surveyor')}</option><option value="Data Manager">{t('Data Manager')}</option><option value="Administrator">{t('Administrator')}</option><option value="Public Aggregate">{t('Public Aggregate')}</option></select></div></label>
       </div>
     </aside>
     <div className="workspace">
-      <div className="government-bar"><span>{t('Government monitoring workspace')} · {selectedState ?? t('Select state')}</span><strong>{t('District Disaster Management Authority')}</strong><span>{t('Prototype · Not for operational use')}</span></div>
+      <div className="government-bar"><span>{t('Government monitoring workspace')} · {selectedState ?? t('Select state')}</span><strong>{hasConfiguredDataset ? t('District Disaster Management Authority') : 'State disaster risk reference workspace'}</strong><span>{t('Prototype · Not for operational use')}</span></div>
       <header className="topbar">
         <button className="menu-button" onClick={() => setMenu(!menu)} aria-label={t('Open menu')}><Menu size={21} /></button>
         <div className="jurisdiction-control"><span>{t('Active jurisdiction')}</span><strong>{districtLabel}</strong><button onClick={() => setStateGateOpen(true)}>{t('Change State')}</button></div>
         <div className="topbar-actions">
-          <div className="confidence-summary"><i /><div><strong>{t('Data confidence')} {hasConfiguredDataset ? '87%' : '—'}</strong><span>{hasConfiguredDataset ? `6/7 ${t('demo feeds current')}` : t('No dataset connected')}</span></div></div>
+          <div className="confidence-summary"><i /><div><strong>{hasConfiguredDataset ? `${t('Data confidence')} 87%` : 'Reference data'}</strong><span>{hasConfiguredDataset ? `6/7 ${t('demo feeds current')}` : 'Census 2011 · dated snapshot'}</span></div></div>
           <label className="language-select"><Globe2 size={17} /><span>{t('Language')}</span><select value={language} onChange={event => setLanguage(event.target.value as Language)} aria-label={t('Change language')}>{languageOptions.map(option => <option key={option.code} value={option.code}>{option.nativeName}</option>)}</select></label>
         </div>
       </header>

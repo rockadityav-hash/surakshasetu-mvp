@@ -6,13 +6,14 @@ SurakshaSetu is a working React + TypeScript and FastAPI MVP for district disast
 
 > **Safety boundary:** SurakshaSetu never issues evacuation, relocation, or land-acquisition orders. Every priority and route recommendation is provisional and displays **Official verification required**. Final action must be verified and authorised by DDMA, SDMA, or another competent authority.
 
-The default pilot dataset is **Rudraprayag, Uttarakhand** because the synthetic demonstration focuses on landslide, rainfall, flood and road-isolation conditions. A mandatory searchable state gate includes all 28 states and 8 union territories. States without configured data show an honest empty state and never inherit Rudraprayag records.
+The detailed pilot dataset is **Rudraprayag, Uttarakhand** because the synthetic demonstration focuses on landslide, rainfall, flood and road-isolation conditions. A searchable state gate also provides dated reference profiles for all 28 states and 8 union territories using Census 2011 population baselines and LGD administrative references. Non-pilot states never inherit Rudraprayag records or receive invented red-zone or shelter-occupancy values.
 
 ## What works
 
 - React + TypeScript responsive government command dashboard with persistent state selection.
 - Google Maps JavaScript integration with an honest coordinate fallback, working layer controls, habitation inspection and provisional route analysis.
 - Seven-language interface: English, Hindi, Bengali, Marathi, Telugu, Tamil and Gujarati.
+- Nationwide state/UT reference mode with an administrative map anchor, auditable source register, editable shelter-capacity scenario, data-readiness queue, privacy-aware field form and JSON export.
 - Explainable village risk profiles with component scores, confidence and source lineage.
 - Candidate-site comparison where effective capacity is the minimum essential constraint and land verification can force availability to zero.
 - Re-ranking relocation-priority queue with rank, reason, affected people, confidence, timestamps and survey/review actions.
@@ -34,6 +35,7 @@ backend/app/              FastAPI app, scoring, capacity and adapters
 backend/tests/            Calculation tests
 database/migrations/      PostGIS schema
 data/sample/              Clearly marked synthetic GeoJSON
+data/reference/           Nationwide Census-derived reference table
 data/templates/           Local-government import CSV templates
 docs/                     API reference and data dictionary
 docker-compose.yml        Full local deployment
@@ -92,6 +94,8 @@ uvicorn app.main:app --reload
 ```
 
 ## Demonstration workflow
+
+First choose any state or union territory. Uttarakhand opens the detailed synthetic district pilot; every other jurisdiction opens the nationwide reference workflow. In reference mode, the app shows official public baselines and working planning tools while keeping live warnings, local red-zone scores and verified shelter occupancy explicitly unavailable.
 
 1. Open **Overview** and inspect the Orange rainfall alert, exposed population, risk counts and data confidence.
 2. Click **Phata** or **Ukhimath** on the map. Review the component score, vulnerable groups, shelter and source lineage.
@@ -155,7 +159,8 @@ Production adapters should use authorised APIs, downloads, WMS/WFS or documented
 
 ## Limitations
 
-- Included boundaries, hazards, alerts, population, routes and sites are synthetic, not operational intelligence.
+- The Uttarakhand pilot's hazards, alerts, routes and sites are synthetic. Nationwide population/density fields are historical Census 2011 references; scenario hazard topics are demonstrations, not current warnings.
+- State-capital coordinates are map anchors only. The nationwide mode intentionally does not generate red-zone scores or claim verified shelter occupancy without local evidence.
 - The browser map is a framework-native interactive demonstration, not a replacement for authoritative MapLibre/PostGIS layers. The data model and import surface are ready for that integration.
 - Live feeds require registrations, credentials and source-specific authorisation.
 - Census 2011 must be supplemented with verified current aggregates from authorised local sources.
@@ -168,6 +173,6 @@ cd backend
 python -m unittest discover -s tests -v
 ```
 
-The test suite verifies score weights and class boundaries, limiting-constraint capacity, zero capacity for legally unverified sites, and non-negative available capacity.
+The test suite verifies score weights and class boundaries, limiting-constraint capacity, zero capacity for legally unverified sites, non-negative available capacity, and complete unique coverage of all 36 states/UTs.
 
 See [API reference](docs/API.md) and [data dictionary](docs/DATA_DICTIONARY.md).

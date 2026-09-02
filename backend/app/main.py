@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .capacity import calculate_capacity
 from .connectors import connector_catalogue, demo_import_jobs
 from .models import CapacityInput, ConfidenceInput, FieldSurveyInput, PriorityInput, RedZoneRiskInput, RiskWeightsInput, RouteInput, StaticRiskInput
+from .nationwide_reference import SOURCE_REGISTER, STATE_REFERENCES, find_state_reference
 from .routes import compute_google_routes
 from .sample_data import ALERTS, DATA_SOURCES, VILLAGES
 from .scoring import RED_ZONE_WEIGHTS, calculate_confidence, calculate_immediate_priority, calculate_red_zone_risk, calculate_static_risk
@@ -60,6 +61,32 @@ def alerts(_: str = Depends(demo_role)) -> dict:
 @app.get("/api/v1/data-sources")
 def data_sources(_: str = Depends(demo_role)) -> dict:
     return {"items":DATA_SOURCES,"count":len(DATA_SOURCES)}
+
+
+@app.get("/api/v1/states")
+def list_state_references(_: str = Depends(demo_role)) -> dict:
+    return {
+        "items": STATE_REFERENCES,
+        "count": len(STATE_REFERENCES),
+        "reference_period": "Population Census 2011",
+        "snapshot_prepared": "2026-09-02",
+        "operational": False,
+    }
+
+
+@app.get("/api/v1/states/{state_name}")
+def get_state_reference(state_name: str, _: str = Depends(demo_role)) -> dict:
+    item = find_state_reference(state_name)
+    if not item:
+        raise HTTPException(status_code=404, detail="State or union territory not found")
+    return {
+        **item,
+        "sources": SOURCE_REGISTER,
+        "operational": False,
+        "risk_score": None,
+        "verified_shelter_occupancy": None,
+        "notice": "Reference baseline only. Current hazard evidence and authorised local records are required for operational use.",
+    }
 
 
 @app.post("/api/v1/scoring/static-risk")
