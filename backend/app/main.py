@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .capacity import calculate_capacity
 from .connectors import connector_catalogue, demo_import_jobs
-from .models import CapacityInput, ConfidenceInput, PriorityInput, RedZoneRiskInput, RiskWeightsInput, RouteInput, StaticRiskInput
+from .models import CapacityInput, ConfidenceInput, FieldSurveyInput, PriorityInput, RedZoneRiskInput, RiskWeightsInput, RouteInput, StaticRiskInput
 from .routes import compute_google_routes
 from .sample_data import ALERTS, DATA_SOURCES, VILLAGES
 from .scoring import RED_ZONE_WEIGHTS, calculate_confidence, calculate_immediate_priority, calculate_red_zone_risk, calculate_static_risk
@@ -125,3 +125,24 @@ def import_jobs(state: str | None = None, _: str = Depends(demo_role)) -> dict:
 @app.post("/api/v1/routes/compute")
 def compute_routes(payload: RouteInput, _: str = Depends(demo_role)) -> dict:
     return compute_google_routes(payload)
+
+
+@app.post("/api/v1/field-surveys", status_code=202)
+def submit_field_survey(payload: FieldSurveyInput, role: str = Depends(demo_role)) -> dict:
+    if role not in {"field_surveyor", "district_officer", "administrator"}:
+        raise HTTPException(status_code=403, detail="Field surveyor or officer role required")
+    if not payload.consent_acknowledged:
+        raise HTTPException(status_code=422, detail="Consent acknowledgement is required")
+    # Surveys are recorded as a separate evidence layer. They never overwrite an
+    # official source; an authorised reconciliation job must accept/reject impacts.
+    confidence_effect = "eligible_after_authorised_verification" if payload.verification_status == "verified" else "none_until_verified"
+    return {
+        "status": "accepted_for_review",
+        "state": payload.state,
+        "location": payload.location,
+        "survey_time": payload.survey_time,
+        "provenance": {"type": "field_survey", "officer_identifier": payload.officer_identifier, "verification_status": payload.verification_status},
+        "confidence_effect": confidence_effect,
+        "official_data_overwritten": False,
+        "notice": "Authorised reconciliation is required before risk or confidence values change.",
+    }

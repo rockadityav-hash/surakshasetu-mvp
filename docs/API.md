@@ -19,6 +19,7 @@ FastAPI serves interactive OpenAPI documentation at `/docs` and the schema at `/
 | GET | `/api/v1/connectors/status` | Official/reference/demo connector readiness without implying a live feed. |
 | GET | `/api/v1/import-jobs?state=...` | Pollable state-scoped import job status. |
 | POST | `/api/v1/routes/compute` | Server-side Google Routes proxy with a restricted response field mask. |
+| POST | `/api/v1/field-surveys` | Record a separate provenance-preserving ground-truth observation for authorised reconciliation. |
 
 Demo role-based access uses `X-Demo-Role`: `public`, `field_surveyor`, `district_officer`, `data_manager`, or `administrator`. Production deployments should replace this with the state identity provider and signed tokens.
 

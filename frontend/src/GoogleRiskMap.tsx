@@ -25,8 +25,9 @@ function loadGoogleMaps(apiKey: string) {
 
 const riskColour = (score: number) => score >= 75 ? '#ba3434' : score >= 50 ? '#d87532' : score >= 25 ? '#c49a2f' : '#2e7d59'
 const DEFAULT_LAYERS = { risk: true, habitations: true, shelters: true }
+const EMPTY_ROUTES: string[] = []
 
-export default function GoogleRiskMap({ locations, shelters, selectedName, onSelect, className = '', visibleLayers = DEFAULT_LAYERS }: { locations: Village[]; shelters: Shelter[]; selectedName?: string; onSelect: (name: string) => void; className?: string; visibleLayers?: { risk?: boolean; habitations?: boolean; shelters?: boolean } }) {
+export default function GoogleRiskMap({ locations, shelters, selectedName, onSelect, className = '', visibleLayers = DEFAULT_LAYERS, routePolylines = EMPTY_ROUTES }: { locations: Village[]; shelters: Shelter[]; selectedName?: string; onSelect: (name: string) => void; className?: string; visibleLayers?: { risk?: boolean; habitations?: boolean; shelters?: boolean }; routePolylines?: string[] }) {
   const { t } = useI18n()
   const host = useRef<HTMLDivElement>(null)
   const mapRef = useRef<any>(null)
@@ -56,12 +57,13 @@ export default function GoogleRiskMap({ locations, shelters, selectedName, onSel
         markerRef.current.set(location.name, marker)
       })
       if (visibleLayers.shelters) shelters.filter(shelter => shelter.status !== 'Closed').forEach((shelter) => new maps.Marker({ map, position: { lat: shelter.lat, lng: shelter.lng }, title: shelter.name, label: { text: 'S', color: '#ffffff', fontSize: '10px', fontWeight: '800' }, icon: { path: maps.SymbolPath.BACKWARD_CLOSED_ARROW, scale: 5, fillColor: '#17705f', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 1.5 } }))
+      routePolylines.forEach((encoded, index) => new maps.Polyline({ map, path: maps.geometry.encoding.decodePath(encoded), strokeColor: index === 0 ? '#155f91' : '#7d8790', strokeOpacity: index === 0 ? .95 : .7, strokeWeight: index === 0 ? 6 : 4, zIndex: 20 - index }))
       map.fitBounds(bounds, 45)
       mapRef.current = map
       setMode('google')
     }).catch(() => setMode('error'))
     return () => { disposed = true }
-  }, [apiKey, locations, shelters, visibleLayers])
+  }, [apiKey, locations, shelters, visibleLayers, routePolylines])
 
   useEffect(() => {
     if (!selectedName || !mapRef.current) return

@@ -231,6 +231,23 @@ button.compact-row { cursor: pointer; }.compact-row:last-child { border-bottom: 
 .map-mode-note { position: absolute; z-index: 5; left: 12px; top: 12px; max-width: calc(100% - 24px); padding: 6px 8px; border: 1px solid #d9c891; border-radius: 3px; background: rgba(255,251,234,.95); color: #725f24; font-size: 9px; font-weight: 700; }
 .map-empty-state { position: absolute; z-index: 6; inset: 50% auto auto 50%; display: grid; gap: 4px; min-width: 250px; padding: 18px; transform: translate(-50%,-50%); border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.94); text-align: center; }
 .map-empty-state span { color: var(--muted); font-size: 10px; }
+.method-modal { position: fixed; z-index: 85; top: 50%; left: 50%; width: min(620px,calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: 28px; transform: translate(-50%,-50%); border-radius: 8px; background: #fff; box-shadow: 0 22px 60px rgba(0,0,0,.24); }
+.method-modal > h2 { margin: 5px 0 8px; color: var(--navy); font-family: var(--serif); font-size: 26px; }
+.method-modal > p { color: var(--muted); line-height: 1.6; }
+.method-form { display: grid; gap: 8px; margin: 18px 0 10px; }
+.method-form label { display: grid; grid-template-columns: 1fr 74px 18px; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 5px; }
+.method-form label span { font-weight: 700; }
+.method-form input { width: 100%; padding: 7px; border: 1px solid var(--line-dark); border-radius: 4px; }
+.method-form em { font-style: normal; color: var(--muted); }
+.weight-total { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 5px; background: var(--green-soft); color: var(--green); }
+.weight-total.invalid { background: var(--red-soft); color: var(--red); }
+.method-modal .official-note { margin-top: 14px; }
+.method-modal footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.method-modal footer > span { color: var(--muted); font-size: 11px; }
+.method-modal button:disabled { cursor: not-allowed; opacity: .5; }
+.route-options { flex: 1; display: grid; gap: 5px; }
+.route-options span { display: flex; gap: 8px; color: #345b74; font-size: 10px; }
+.route-options b { min-width: 48px; color: var(--navy); }
 .overview-grid.secondary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .overview-grid.secondary .method-panel { min-width: 0; }
 

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -70,3 +71,19 @@ class RouteInput(BaseModel):
     destination: Coordinate
     travel_mode: Literal["DRIVE", "WALK", "BICYCLE", "TWO_WHEELER"] = "DRIVE"
     compute_alternatives: bool = True
+
+
+class FieldSurveyInput(BaseModel):
+    state: str = Field(min_length=2, max_length=80)
+    location: str = Field(min_length=2, max_length=160)
+    coordinates: Coordinate
+    survey_time: datetime
+    officer_identifier: str = Field(min_length=3, max_length=100)
+    risk_observations: str = Field(default="", max_length=4000)
+    shelter_condition: Literal["usable", "limited", "unsafe", "unknown"] = "unknown"
+    road_accessibility: Literal["open", "restricted", "blocked", "unknown"] = "unknown"
+    affected_population: int = Field(ge=0)
+    notes: str = Field(default="", max_length=4000)
+    photo_references: list[str] = Field(default_factory=list, max_length=10)
+    verification_status: Literal["pending", "field_checked", "verified"] = "pending"
+    consent_acknowledged: bool

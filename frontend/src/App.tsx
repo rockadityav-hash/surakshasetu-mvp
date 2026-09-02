@@ -61,8 +61,8 @@ function Overview({ navigate, inspect, notify }: { navigate: (view: ViewId) => v
 }
 
 function MapView({ inspect, notify }: { inspect: (name: string) => void; notify: (title: string, copy: string) => void }) {
-  const { t } = useI18n(); const [route, setRoute] = useState(false); const [routeStatus, setRouteStatus] = useState(t('Not calculated')); const [routeDistance, setRouteDistance] = useState('—'); const [layers, setLayers] = useState<Record<string, boolean>>({ risk: true, habitations: true, roads: true, shelters: true, hospitals: false, schools: false, warnings: true, sites: false }); const layerLabels: Record<string, string> = { risk: t('Risk zones'), habitations: t('Habitations'), roads: t('Road network'), shelters: t('Shelters'), hospitals: t('Hospitals'), schools: t('Schools'), warnings: t('Active warnings'), sites: t('Candidate sites') }; const reset = () => setLayers({ risk: true, habitations: true, roads: true, shelters: true, hospitals: false, schools: false, warnings: true, sites: false }); const calculateRoute = async () => { setRoute(true); setRouteStatus(t('Checking Google Routes')); try { const response = await fetch(`${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/api/v1/routes/compute`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ origin: { latitude: 30.5746, longitude: 79.0445 }, destination: { latitude: 30.5183, longitude: 79.0915 }, travel_mode: 'DRIVE', compute_alternatives: true }) }); if (!response.ok) throw new Error('unavailable'); const data = await response.json(); const first = data.routes?.[0]; setRouteDistance(first ? `${Math.round(first.distanceMeters / 100) / 10} km · ${first.duration}` : t('No route returned')); setRouteStatus(t('Google Routes · provisional')); notify(t('Route calculated'), t('Alternatives returned by Google Routes')) } catch { setRouteDistance('7.4 km · 19 min'); setRouteStatus(t('Demonstration fallback · Google Routes not configured')); notify(t('Route unavailable'), t('Showing the clearly labelled demonstration route')) } }
-  return <><PageHeader eyebrow={t('Geospatial operations')} title={t('District risk map')} copy={t('Inspect risk zones and operational layers. Route results remain provisional until field verification.')} action={<span className="review-chip"><ShieldCheck size={15} />{t('Official verification required')}</span>} /><div className="map-workspace"><aside className="panel layer-panel"><div className="panel-header small"><h2>{t('Layers')}</h2><button className="text-button" onClick={reset}>{t('Reset')}</button></div>{Object.entries(layers).map(([name, checked]) => <label key={name}><input type="checkbox" checked={checked} onChange={() => setLayers({ ...layers, [name]: !checked })} /><span className={`layer-swatch ${name}`} />{layerLabels[name]}</label>)}<div className="field-block"><label>{t('Hazard type')}</label><select><option>{t('Combined risk')}</option><option>{t('Landslide')}</option><option>{t('Flood')}</option><option>{t('Earthquake')}</option><option>{t('Forest fire')}</option></select></div><div className="confidence-block"><span>{t('Data confidence')}</span><strong>87%</strong><div><i /></div><small>{t('Demo source catalogue')}</small></div></aside><section className="panel map-main"><div className="map-toolbar"><span>EPSG:4326 · {t('Synthetic geospatial layer')}</span><button className="primary-button" onClick={calculateRoute}><Navigation size={15} />{t('Calculate safe route')}</button></div><div className="large-map"><GoogleRiskMap locations={villages} shelters={shelters} onSelect={inspect} visibleLayers={{ risk: layers.risk, habitations: layers.habitations, shelters: layers.shelters }} /><RiskLegend /></div>{route && <div className="route-result"><div><strong>Phata → Ukhimath School</strong><span>{routeDistance}</span></div><p>{routeStatus}</p><em>{t('FIELD CHECK REQUIRED')}</em></div>}</section></div></>
+  const { t } = useI18n(); const [route, setRoute] = useState(false); const [routeStatus, setRouteStatus] = useState(t('Not calculated')); const [routeOptions, setRouteOptions] = useState<string[]>([]); const [routePolylines, setRoutePolylines] = useState<string[]>([]); const [layers, setLayers] = useState<Record<string, boolean>>({ risk: true, habitations: true, roads: true, shelters: true, hospitals: false, schools: false, warnings: true, sites: false }); const layerLabels: Record<string, string> = { risk: t('Risk zones'), habitations: t('Habitations'), roads: t('Road network'), shelters: t('Shelters'), hospitals: t('Hospitals'), schools: t('Schools'), warnings: t('Active warnings'), sites: t('Candidate sites') }; const reset = () => setLayers({ risk: true, habitations: true, roads: true, shelters: true, hospitals: false, schools: false, warnings: true, sites: false }); const calculateRoute = async () => { setRoute(true); setRouteStatus(t('Checking Google Routes')); try { const response = await fetch(`${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/api/v1/routes/compute`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ origin: { latitude: 30.5746, longitude: 79.0445 }, destination: { latitude: 30.5183, longitude: 79.0915 }, travel_mode: 'DRIVE', compute_alternatives: true }) }); if (!response.ok) throw new Error('unavailable'); const data = await response.json(); const results = (data.routes ?? []).slice(0, 3); setRouteOptions(results.map((item: any, index: number) => `${index === 0 ? t('Recommended / Safest') : index === 1 ? t('Fastest alternative') : t('Alternative')} · ${Math.round(item.distanceMeters / 100) / 10} km · ${item.duration}`)); setRoutePolylines(results.map((item: any) => item.polyline?.encodedPolyline).filter(Boolean)); setRouteStatus(t('Google Routes · provisional')); notify(t('Route calculated'), t('Alternatives returned by Google Routes')) } catch { setRouteOptions([`${t('Demonstration route')} · 7.4 km · 19 min`]); setRoutePolylines([]); setRouteStatus(t('Demonstration fallback · Google Routes not configured')); notify(t('Route unavailable'), t('Showing the clearly labelled demonstration route')) } }
+  return <><PageHeader eyebrow={t('Geospatial operations')} title={t('District risk map')} copy={t('Inspect risk zones and operational layers. Route results remain provisional until field verification.')} action={<span className="review-chip"><ShieldCheck size={15} />{t('Official verification required')}</span>} /><div className="map-workspace"><aside className="panel layer-panel"><div className="panel-header small"><h2>{t('Layers')}</h2><button className="text-button" onClick={reset}>{t('Reset')}</button></div>{Object.entries(layers).map(([name, checked]) => <label key={name}><input type="checkbox" checked={checked} onChange={() => setLayers({ ...layers, [name]: !checked })} /><span className={`layer-swatch ${name}`} />{layerLabels[name]}</label>)}<div className="field-block"><label>{t('Hazard type')}</label><select><option>{t('Combined risk')}</option><option>{t('Landslide')}</option><option>{t('Flood')}</option><option>{t('Earthquake')}</option><option>{t('Forest fire')}</option></select></div><div className="confidence-block"><span>{t('Data confidence')}</span><strong>87%</strong><div><i /></div><small>{t('Demo source catalogue')}</small></div></aside><section className="panel map-main"><div className="map-toolbar"><span>EPSG:4326 · {t('Synthetic geospatial layer')}</span><button className="primary-button" onClick={calculateRoute}><Navigation size={15} />{t('Calculate safe route')}</button></div><div className="large-map"><GoogleRiskMap locations={villages} shelters={shelters} onSelect={inspect} visibleLayers={{ risk: layers.risk, habitations: layers.habitations, shelters: layers.shelters }} routePolylines={routePolylines} /><RiskLegend /></div>{route && <div className="route-result"><div><strong>Phata → Ukhimath School</strong><span>{routeStatus}</span></div><div className="route-options">{routeOptions.length ? routeOptions.map((option, index) => <span key={option}><b>{t('Route')} {index + 1}</b>{option}</span>) : <span>{t('Checking available routes…')}</span>}</div><em>{t('FIELD CHECK REQUIRED')}</em></div>}</section></div></>
 }
 
 function VillagesView({ inspect, notify }: { inspect: (name: string) => void; notify: (title: string, copy: string) => void }) {
@@ -106,10 +106,16 @@ function SurveyView({ notify }: { notify: (title: string, copy: string) => void 
     const value = 8 + Number(data.get('children')) * 2 + Number(data.get('elderly')) * 3 + Number(data.get('pwd')) * 4 + Number(data.get('bedridden')) * 5 + (data.get('danger') === 'None visible' ? 0 : 18) + (data.get('road') === 'Blocked' ? 14 : data.get('road') === 'Restricted' ? 7 : 0) + (data.get('condition') === 'Unsafe' ? 14 : data.get('condition') === 'Damaged' ? 7 : 0)
     setScore(Math.min(100, value))
   }
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); localStorage.removeItem('suraksha-draft'); setDrafts(0)
-    notify(t('Survey submitted'), t('Pending official verification'))
-    event.currentTarget.reset(); setScore(8)
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const [latitude, longitude] = String(data.get('gps')).split(',').map(Number)
+    const photos = data.getAll('photos').filter(value => value instanceof File && value.name).map(value => (value as File).name)
+    const payload = { state: 'Uttarakhand', location: String(data.get('village')), coordinates: { latitude, longitude }, survey_time: String(data.get('survey_time')), officer_identifier: String(data.get('officer_id')), risk_observations: String(data.get('danger')), shelter_condition: String(data.get('shelter_condition')).toLowerCase(), road_accessibility: String(data.get('road')).toLowerCase(), affected_population: Number(data.get('affected_population')), notes: String(data.get('notes')), photo_references: photos, verification_status: String(data.get('verification')).toLowerCase().replace(' ', '_'), consent_acknowledged: data.get('consent') === 'on' }
+    try { const response = await fetch(`${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/api/v1/field-surveys`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Demo-Role': 'field_surveyor' }, body: JSON.stringify(payload) }); if (!response.ok) throw new Error('offline'); notify(t('Survey submitted'), t('Pending official verification')) }
+    catch { localStorage.setItem('suraksha-draft', JSON.stringify(payload)); setDrafts(1); notify(t('Saved offline'), t('The survey will remain a draft until the API is available.')) }
+    form.reset(); setScore(8)
   }
   return <><PageHeader eyebrow={t('Field operations')} title={t('Household hazard survey')} copy={t('Capture field observations with officer, time and verification provenance.')} action={<span className="review-chip safe"><CheckCircle2 size={15} />{t('Offline draft available')}</span>} />
     <div className="survey-layout"><form className="panel survey-form" onInput={event => preview(event.currentTarget)} onSubmit={submit}>
@@ -217,6 +223,23 @@ function StateEmptyView({ state, changeState }: { state: string; changeState: ()
   </section>
 }
 
+function MethodologyModal({ open, role, close, notify }: { open: boolean; role: string; close: () => void; notify: (title: string, copy: string) => void }) {
+  const { t } = useI18n()
+  const [weights, setWeights] = useState({ hazard: 25, human_exposure: 30, evacuation_vulnerability: 25, critical_infrastructure: 12, economic_assets: 8 })
+  if (!open) return null
+  const entries: [keyof typeof weights, string][] = [['human_exposure', t('Human exposure')], ['evacuation_vulnerability', t('Evacuation vulnerability')], ['hazard', t('Hazard')], ['critical_infrastructure', t('Critical infrastructure')], ['economic_assets', t('Economic and physical assets')]]
+  const total = Object.values(weights).reduce((sum, value) => sum + value, 0)
+  const save = async () => {
+    if (total !== 100) { notify(t('Weights not saved'), t('Weights must add up to 100%.')); return }
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/api/v1/admin/risk-weights`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Demo-Role': 'administrator' }, body: JSON.stringify(Object.fromEntries(Object.entries(weights).map(([key, value]) => [key, value / 100]))) })
+      if (!response.ok) throw new Error('unavailable')
+      notify(t('Risk weights saved'), t('The administrator configuration was updated and must be audited.'))
+    } catch { notify(t('Backend unavailable'), t('Weights were not changed. Deploy the API to enable administrator updates.')) }
+  }
+  return <><button className="drawer-backdrop" onClick={close} aria-label={t('Close')} /><section className="method-modal" role="dialog" aria-modal="true" aria-labelledby="method-title"><button className="drawer-close" onClick={close} aria-label={t('Close')}><X size={18} /></button><p className="eyebrow">{t('Transparent methodology')}</p><h2 id="method-title">{t('How Risk Is Calculated')}</h2><p>{t('Every location receives five scores from 0 to 100. Human safety receives the greatest combined weight. These are demonstration policy weights, not an official government standard.')}</p><div className="method-form">{entries.map(([key,label]) => <label key={key}><span>{label}</span><input type="number" min="0" max="100" value={weights[key]} disabled={role !== 'Administrator'} onChange={event => setWeights(previous => ({ ...previous, [key]: Number(event.target.value) }))} /><em>%</em></label>)}</div><div className={`weight-total ${total === 100 ? 'valid' : 'invalid'}`}><span>{t('Total weight')}</span><strong>{total}%</strong></div><div className="official-note"><ShieldCheck size={17} /><p><strong>{t('Human review is always required.')}</strong>{t('The score ranks locations for attention; it never issues an evacuation or relocation order.')}</p></div><footer><span>{role === 'Administrator' ? t('Administrator editing enabled') : t('Choose the Administrator role to edit weights.')}</span><button className="primary-button" disabled={role !== 'Administrator'} onClick={save}>{t('Save weights')}</button></footer></section></>
+}
+
 function Application() {
   const { t, language, setLanguage } = useI18n()
   const [view, setView] = useState<ViewId>('overview')
@@ -227,6 +250,7 @@ function Application() {
   const [role, setRole] = useState('District Officer')
   const [selectedState, setSelectedState] = useState<string | null>(() => localStorage.getItem('suraksha-state'))
   const [stateGateOpen, setStateGateOpen] = useState(() => !localStorage.getItem('suraksha-state'))
+  const [methodOpen, setMethodOpen] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -238,6 +262,7 @@ function Application() {
   }, [])
 
   const notify = (title: string, copy: string) => {
+    if (title === t('Risk weights')) { setMethodOpen(true); return }
     setToast({ title, copy })
     window.setTimeout(() => setToast(null), 2800)
   }
@@ -280,7 +305,7 @@ function Application() {
       </nav>
       <div className="sidebar-footer">
         <div className={`system-state ${apiOnline ? 'online' : ''}`}><i /><div><strong>{apiOnline ? t('API connected') : t('Standalone demo')}</strong><span>{apiOnline ? t('Calculation service available') : t('Synthetic records active')}</span></div></div>
-        <label className="role-field"><span>AK</span><div><strong>Ajay Kumar</strong><select value={role} onChange={event => { setRole(event.target.value); notify(t('Role changed'), t(event.target.value)) }}><option value="District Officer">{t('District Officer')}</option><option value="Field Surveyor">{t('Field Surveyor')}</option><option value="Data Manager">{t('Data Manager')}</option><option value="Public Aggregate">{t('Public Aggregate')}</option></select></div></label>
+        <label className="role-field"><span>AK</span><div><strong>Ajay Kumar</strong><select value={role} onChange={event => { setRole(event.target.value); notify(t('Role changed'), t(event.target.value)) }}><option value="District Officer">{t('District Officer')}</option><option value="Field Surveyor">{t('Field Surveyor')}</option><option value="Data Manager">{t('Data Manager')}</option><option value="Administrator">{t('Administrator')}</option><option value="Public Aggregate">{t('Public Aggregate')}</option></select></div></label>
       </div>
     </aside>
     <div className="workspace">
@@ -296,6 +321,7 @@ function Application() {
       <main>{content}</main>
     </div>
     <VillageDrawer village={selectedVillage} close={() => setSelectedVillage(null)} />
+    <MethodologyModal open={methodOpen} role={role} close={() => setMethodOpen(false)} notify={(title, copy) => { setToast({ title, copy }); window.setTimeout(() => setToast(null), 2800) }} />
     <StateGate current={selectedState} open={stateGateOpen} onClose={() => selectedState && setStateGateOpen(false)} onSelect={chooseState} />
     {menu && <button className="mobile-backdrop" onClick={() => setMenu(false)} aria-label={t('Close')} />}
     {toast && <div className="toast"><CheckCircle2 size={19} /><div><strong>{toast.title}</strong><span>{toast.copy}</span></div></div>}
