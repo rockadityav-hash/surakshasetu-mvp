@@ -251,6 +251,21 @@ button.compact-row { cursor: pointer; }.compact-row:last-child { border-bottom: 
 .overview-grid.secondary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .overview-grid.secondary .method-panel { min-width: 0; }
 
+.leaflet-map-shell { position: absolute; inset: 0; background: #e8eeeb; }
+.leaflet-map-host { position: absolute; inset: 0; z-index: 1; }
+.leaflet-map-shell .map-mode-note { top: 12px; left: 52px; z-index: 500; color: #174b6d; border-color: #b7d2e2; background: rgba(239,248,253,.94); }
+.leaflet-control-attribution { font-size: 8px !important; }
+.leaflet-profile { min-width: 150px; font: 11px/1.4 Arial,sans-serif; }
+.leaflet-profile strong,.leaflet-profile span,.leaflet-profile b { display: block; }
+.leaflet-profile strong { color: #102c40; font-size: 13px; }
+.leaflet-profile span { margin: 2px 0 5px; color: #687986; }
+.leaflet-profile b { color: #17705f; }
+.risk-score-label { width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; transform: translate(-50%,-50%); color: #fff; border: 0; background: transparent; box-shadow: none; font: 800 9px/1 Arial,sans-serif; }
+.risk-score-label::before { display: none; }
+.shelter-map-icon { display: grid !important; place-items: center; border: 2px solid #fff; border-radius: 5px; background: #17705f; color: #fff; box-shadow: 0 2px 8px rgba(17,38,51,.32); font: 900 11px/24px Arial,sans-serif; text-align: center; }
+.red-zone-map-note { position: absolute; z-index: 500; right: 12px; bottom: 24px; display: flex; align-items: center; gap: 7px; padding: 6px 8px; border: 1px solid #e2b5b5; border-radius: 3px; background: rgba(255,247,247,.94); color: #842f2f; font-size: 9px; font-weight: 800; }
+.red-zone-map-note span { width: 12px; height: 12px; border: 2px solid #ba3434; border-radius: 50%; background: rgba(186,52,52,.3); }
+
 .jurisdiction-control { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .jurisdiction-control > span { color: var(--muted); font-size: 12px; }
 .jurisdiction-control > strong { color: var(--ink); font-size: 14px; }

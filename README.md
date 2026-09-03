@@ -11,7 +11,7 @@ The detailed pilot dataset is **Rudraprayag, Uttarakhand** because the synthetic
 ## What works
 
 - React + TypeScript responsive government command dashboard with persistent state selection.
-- Google Maps JavaScript integration with an honest coordinate fallback, working layer controls, habitation inspection and provisional route analysis.
+- Leaflet + OpenStreetMap interactive mapping with no API key, working layer controls, clearly coloured risk zones, shelter markers and habitation inspection.
 - Seven-language interface: English, Hindi, Bengali, Marathi, Telugu, Tamil and Gujarati.
 - Nationwide state/UT reference mode with an administrative map anchor, auditable source register, editable shelter-capacity scenario, data-readiness queue, privacy-aware field form and JSON export.
 - Explainable village risk profiles with component scores, confidence and source lineage.
@@ -124,12 +124,13 @@ Immediate review priority uses 25% active warning, 25% observed danger, 20% hous
 
 Confidence is computed from source reliability (30%), recency (20%), completeness (20%), cross-source agreement (15%) and field verification (15%). Every habitation shows the component values, update time and last field-verification time instead of an unexplained percentage.
 
-## Google Maps configuration
+## Map configuration
 
-- Frontend: set `VITE_GOOGLE_MAPS_API_KEY` to a browser key restricted to production HTTP referrers and the Maps JavaScript API.
-- Backend: set `GOOGLE_MAPS_ROUTES_API_KEY` to a separate server-side key restricted to the backend IP and Routes API.
-- Set `VITE_API_URL` to the deployed FastAPI origin and add the frontend origin to `CORS_ORIGINS`.
-- With no browser key, the site deliberately displays a coordinate-based preview. With no Routes key, route requests return a clear unavailable response and the UI labels its bundled fallback as demonstration data.
+- The frontend map uses Leaflet with OpenStreetMap tiles and needs no API key.
+- Risk zones, habitation scores and shelters are drawn as interactive Leaflet layers over the basemap.
+- The optional backend route calculation still supports a server-only `GOOGLE_MAPS_ROUTES_API_KEY`, restricted to the backend IP and Routes API.
+- Set `VITE_API_URL` to the deployed FastAPI origin and add the frontend origin to `CORS_ORIGINS` when deploying the backend.
+- With no Routes key, route requests return a clear unavailable response and the UI labels its bundled route fallback as demonstration data.
 
 Candidate-site capacity is:
 
