@@ -43,13 +43,13 @@ export default function GoogleRiskMap({ locations, shelters, selectedName, onSel
       const position = L.latLng(location.lat, location.lng); bounds.extend(position)
       if (visibleLayers.risk && location.score > 0) {
         L.circle(position, { radius: 900 + location.score * 24, color: riskColour(location.score), weight: location.score >= 75 ? 3 : 2, opacity: .95, fillColor: riskColour(location.score), fillOpacity: location.score >= 75 ? .34 : .24, className: `risk-zone-circle risk-${location.priority.toLowerCase()}` })
-          .bindTooltip(`${location.name} · ${text(location.priority)} ${location.score}/100`, { sticky: true }).addTo(map)
+          .bindTooltip(`${text(location.name)} · ${text(location.priority)} ${location.score}/100`, { sticky: true }).addTo(map)
       }
       if (visibleLayers.habitations) {
         const selected = selectedName === location.name
         L.circleMarker(position, { radius: selected ? 15 : 12, color: '#ffffff', weight: 3, fillColor: location.score > 0 ? riskColour(location.score) : '#155f91', fillOpacity: 1 })
           .bindTooltip(String(location.score > 0 ? location.score : 'i'), { permanent: true, direction: 'center', className: 'risk-score-label' })
-          .bindPopup(`<div class="leaflet-profile"><strong>${location.name}</strong><span>${location.district}</span><b style="color:${location.score > 0 ? riskColour(location.score) : '#155f91'}">${location.score > 0 ? `${location.priority} · ${location.score}/100` : 'Reference location'}</b></div>`)
+          .bindPopup(`<div class="leaflet-profile"><strong>${text(location.name)}</strong><span>${text(location.district)}</span><b style="color:${location.score > 0 ? riskColour(location.score) : '#155f91'}">${location.score > 0 ? `${text(location.priority)} · ${location.score}/100` : t('Reference location')}</b></div>`)
           .on('click', () => onSelectRef.current(location.name)).addTo(map)
       }
     })
@@ -57,7 +57,7 @@ export default function GoogleRiskMap({ locations, shelters, selectedName, onSel
     if (visibleLayers.shelters) shelters.filter(shelter => shelter.status !== 'Closed').forEach(shelter => {
       const position = L.latLng(shelter.lat, shelter.lng); bounds.extend(position)
       L.marker(position, { icon: L.divIcon({ className: 'shelter-map-icon', html: '<span>S</span>', iconSize: [28,28], iconAnchor: [14,14] }) })
-        .bindPopup(`<div class="leaflet-profile"><strong>${shelter.name}</strong><span>${shelter.availableCapacity} spaces available</span><b>${shelter.routeSafety} route</b></div>`).addTo(map)
+        .bindPopup(`<div class="leaflet-profile"><strong>${text(shelter.name)}</strong><span>${shelter.availableCapacity} ${t('spaces available')}</span><b>${text(shelter.routeSafety)} ${t('route')}</b></div>`).addTo(map)
     })
 
     routePolylines.forEach((encoded, index) => {

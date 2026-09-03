@@ -11,7 +11,7 @@ The detailed pilot dataset is **Rudraprayag, Uttarakhand** because the synthetic
 ## What works
 
 - React + TypeScript responsive government command dashboard with persistent state selection.
-- Leaflet + OpenStreetMap interactive mapping with no API key, working layer controls, clearly coloured risk zones, shelter markers and habitation inspection.
+- Leaflet + OpenStreetMap interactive mapping with no API key, working layer controls, clearly coloured risk zones, shelter markers and habitation inspection. Every state and union territory includes deterministic, clearly labelled hackathon-only risk zones and demo shelters; they are not live alerts or official declarations.
 - Seven-language interface: English, Hindi, Bengali, Marathi, Telugu, Tamil and Gujarati.
 - Nationwide state/UT reference mode with an administrative map anchor, auditable source register, editable shelter-capacity scenario, data-readiness queue, privacy-aware field form and JSON export.
 - Explainable village risk profiles with component scores, confidence and source lineage.

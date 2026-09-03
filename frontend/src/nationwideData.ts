@@ -1,4 +1,4 @@
-import type { Village } from './data'
+import type { Shelter, Village } from './data'
 
 export type ReferenceSource = {
   name: string
@@ -116,4 +116,69 @@ export function profileMapLocation(profile: StateProfile): Village {
     confidenceBreakdown: { source: 90, recency: 15, completeness: 45, agreement: 55, fieldVerification: 0 },
     riskComponents: { hazard: 0, humanExposure: 0, evacuationVulnerability: 0, criticalInfrastructure: 0, economicAssets: 0 },
   }
+}
+
+const demoZoneTemplates = [
+  { label: 'North response sector', lat: .075, lng: .025, score: 88, priority: 'Critical' as const },
+  { label: 'Eastern response sector', lat: .015, lng: .09, score: 79, priority: 'Critical' as const },
+  { label: 'River corridor', lat: -.065, lng: .055, score: 68, priority: 'High' as const },
+  { label: 'Southern response sector', lat: -.09, lng: -.035, score: 57, priority: 'High' as const },
+  { label: 'Western response sector', lat: .025, lng: -.085, score: 39, priority: 'Medium' as const },
+]
+
+const compactJurisdictions = new Set(['Chandigarh', 'Delhi', 'Lakshadweep', 'Puducherry'])
+
+const profileHash = (profile: StateProfile) => [...profile.name].reduce((total, character) => (total * 31 + character.charCodeAt(0)) % 10007, 17)
+
+function demoOffset(profile: StateProfile, lat: number, lng: number) {
+  const scale = compactJurisdictions.has(profile.name) ? .42 : profile.name === 'Andaman and Nicobar Islands' ? .65 : 1
+  const angle = (profileHash(profile) % 360) * Math.PI / 180
+  return {
+    lat: (lat * Math.cos(angle) - lng * Math.sin(angle)) * scale,
+    lng: (lat * Math.sin(angle) + lng * Math.cos(angle)) * scale,
+  }
+}
+
+const priorityForScore = (score: number): Village['priority'] => score >= 75 ? 'Critical' : score >= 50 ? 'High' : score >= 25 ? 'Medium' : 'Low'
+
+/**
+ * Deterministic hackathon-only geometry around each capital. These points make the
+ * nationwide workflow demonstrable; they are never presented as current alerts or
+ * official red-zone declarations.
+ */
+export function buildDemoRiskLocations(profile: StateProfile): Village[] {
+  const hash = profileHash(profile)
+  return demoZoneTemplates.map((zone, index) => {
+    const offset = demoOffset(profile, zone.lat, zone.lng)
+    const score = Math.max(30, Math.min(94, zone.score + ((hash >> index) % 9) - 4))
+    const population = Math.max(420, Math.min(4800, Math.round(profile.population2011 * (.000018 + index * .000003))))
+    return {
+      state: profile.name,
+      district: `${profile.capital} demonstration district`,
+      name: `${profile.capital} · ${zone.label}`,
+      lat: profile.lat + offset.lat,
+      lng: profile.lng + offset.lng,
+      score,
+      priority: priorityForScore(score),
+      population,
+      hazard: profile.scenarioHazards[index % profile.scenarioHazards.length],
+      shelter: `${profile.capital} demo relief centre`,
+      groups: 'Synthetic demonstration population',
+      confidence: 72 - index * 2,
+      lgdCode: `DEMO-${String(index + 1).padStart(2, '0')}`,
+      lastUpdated: 'Hackathon demonstration snapshot · 03 Sep 2026',
+      lastFieldVerified: null,
+      confidenceBreakdown: { source: 65, recency: 70, completeness: 72, agreement: 68, fieldVerification: 0 },
+      riskComponents: { hazard: score, humanExposure: Math.max(30, score - 8), evacuationVulnerability: Math.max(25, score - 12), criticalInfrastructure: Math.max(20, score - 18), economicAssets: Math.max(20, score - 22) },
+    }
+  })
+}
+
+export function buildDemoShelters(profile: StateProfile): Shelter[] {
+  const north = demoOffset(profile, .045, -.015)
+  const community = demoOffset(profile, -.045, .005)
+  return [
+    { id: 'DEMO-SHELTER-01', name: `${profile.capital} North Relief Centre`, lat: profile.lat + north.lat, lng: profile.lng + north.lng, maximumCapacity: 800, currentOccupants: 210, availableCapacity: 590, status: 'Open' as const, routeSafety: 'Clear' as const },
+    { id: 'DEMO-SHELTER-02', name: `${profile.capital} Community Shelter`, lat: profile.lat + community.lat, lng: profile.lng + community.lng, maximumCapacity: 620, currentOccupants: 180, availableCapacity: 440, status: 'Limited' as const, routeSafety: 'Caution' as const },
+  ].map(shelter => ({ ...shelter, state: profile.name, district: `${profile.capital} demonstration district`, sourceType: 'demo' as const }))
 }
