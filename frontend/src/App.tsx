@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { AlertTriangle, BarChart3, Bell, Building2, CheckCircle2, ChevronRight, ClipboardList, Database, ExternalLink, FileUp, Globe2, Map, MapPin, Menu, Navigation, RefreshCw, Search, ShieldCheck, Users, X } from 'lucide-react'
-import { priorityCases, recommendShelters, shelters, sites, villages, type CandidateSite, type Village } from './data'
+import { priorityCases, recommendShelters, shelters, sites, villages, type CandidateSite, type PriorityCase, type Village } from './data'
 import { I18nProvider, languageOptions, useI18n, type Language } from './i18n'
 import GoogleRiskMap from './GoogleRiskMap'
+import HazardSourceList from './HazardSourceList'
 import StateGate from './StateGate'
 import NationwideReferenceView from './NationwideReferenceView'
 import { getStateProfile } from './nationwideData'
@@ -162,12 +163,38 @@ function VillageDrawer({ village, close }: { village: Village | null; close: () 
   </aside></>
 }
 
+function CaseReviewDrawer({ item, assigned, close, assign, markReviewed }: { item: PriorityCase | null; assigned: boolean; close: () => void; assign: (id: string) => void; markReviewed: (id: string) => void }) {
+  const { t, text, number } = useI18n()
+  if (!item) return null
+  const habitation = villages.find(village => village.name === item.village)
+  const components = habitation ? [
+    [t('Human exposure'), habitation.riskComponents.humanExposure, '30%'],
+    [t('Evacuation vulnerability'), habitation.riskComponents.evacuationVulnerability, '25%'],
+    [t('Hazard probability and intensity'), habitation.riskComponents.hazard, '25%'],
+    [t('Critical infrastructure'), habitation.riskComponents.criticalInfrastructure, '12%'],
+    [t('Economic and physical assets'), habitation.riskComponents.economicAssets, '8%'],
+  ] as [string, number, string][] : []
+
+  return <><button className="drawer-backdrop" onClick={close} aria-label={t('Close')} /><aside className="detail-drawer case-review-drawer" role="dialog" aria-modal="true" aria-labelledby="case-review-title">
+    <button className="drawer-close" onClick={close} aria-label={t('Close')}><X size={18} /></button>
+    <p className="eyebrow">{t('Hazard evidence review')} · {item.id}</p><h2 id="case-review-title">{item.name}</h2>
+    <p className="drawer-subtitle">{item.village}, Rudraprayag · {t('Synthetic demonstration record')}</p>
+    <div className="drawer-risk"><div><span className={`status-pill ${scoreClass(item.score)}`}>{text(item.priority)}</span><small>{t('Human review required')}</small></div><strong>{item.score}<small>/100</small></strong></div>
+    <section className="drawer-section"><h3>{t('Hazard and impact')}</h3><dl className="detail-list case-facts"><div><dt>{t('Hazard')}</dt><dd>{text(item.hazard)}</dd></div><div><dt>{t('Warning')}</dt><dd>{text(item.warning)}</dd></div><div><dt>{t('People at risk')}</dt><dd>{number(item.peopleAtRisk)}</dd></div><div><dt>{t('Vulnerable group')}</dt><dd>{text(item.vulnerable)}</dd></div><div><dt>{t('Verification')}</dt><dd>{text(item.verified)}</dd></div><div><dt>{t('Data confidence')}</dt><dd>{item.confidence}%</dd></div></dl><div className="case-reason"><span>{t('Why this case is prioritised')}</span><strong>{text(item.reason)}</strong><small>{t('Last updated')} · {item.lastUpdated}</small></div></section>
+    {components.length > 0 && <section className="drawer-section"><h3>{t('Score evidence')}</h3>{components.map(([label,value,weight]) => <div className="score-component" key={label}><div><span>{label}</span><small>{t('Weight')} {weight}</small></div><strong>{value}/100</strong></div>)}</section>}
+    <section className="drawer-section"><h3>{t('Official source references')}</h3><p className="section-copy">{t('These portals identify where operational evidence should be obtained. This demo does not claim a live connection.')}</p><HazardSourceList hazard={item.hazard} /></section>
+    <div className="official-note"><AlertTriangle size={17} /><p><strong>{t('Decision safeguard')}</strong>{t('Verify the latest official bulletin, location, route and shelter status before taking action.')}</p></div>
+    <footer className="case-review-actions"><button className="secondary-button" disabled={assigned} onClick={() => assign(item.id)}>{assigned ? t('Assigned') : t('Assign Survey')}</button><button className="primary-button" onClick={() => { markReviewed(item.id); close() }}>{t('Mark Reviewed')}</button></footer>
+  </aside></>
+}
+
 function PriorityView({ notify }: { notify: (title: string, copy: string) => void }) {
   const { t, text, number } = useI18n()
   const [items, setItems] = useState(priorityCases)
   const [query, setQuery] = useState('')
   const [priority, setPriority] = useState('All')
   const [assigned, setAssigned] = useState<Set<string>>(() => new Set())
+  const [selectedCase, setSelectedCase] = useState<PriorityCase | null>(null)
   const rows = items.filter(item => (`${item.name} ${item.village} ${item.reason}`).toLowerCase().includes(query.toLowerCase()) && (priority === 'All' || item.priority === priority)).sort((a, b) => b.score - a.score)
   const assign = (id: string) => { setAssigned(previous => new Set(previous).add(id)); notify(t('Field survey assigned'), id) }
   const reviewed = (id: string) => { setItems(previous => previous.filter(item => item.id !== id)); notify(t('Case marked reviewed'), t('Queue ranks were recalculated')) }
@@ -175,7 +202,8 @@ function PriorityView({ notify }: { notify: (title: string, copy: string) => voi
     <div className="review-notice"><AlertTriangle size={18} /><div><strong>{t('Human authorisation is mandatory')}</strong><span>{t('A score can prioritise review, but cannot trigger evacuation or relocation.')}</span></div></div>
     <div className="summary-row"><div><span>{t('Active cases')}</span><strong>{items.length}</strong></div><div><span>{t('Pending field verification')}</span><strong>{items.filter(item => item.verified === 'Pending').length}</strong></div><div><span>{t('Assigned surveys')}</span><strong>{assigned.size}</strong></div></div>
     <div className="filter-toolbar"><div className="search-field"><Search size={17} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Search case, village or reason')} /></div><select value={priority} onChange={event => setPriority(event.target.value)}><option value="All">{t('All priorities')}</option><option value="Critical">{t('Critical')}</option><option value="High">{t('High')}</option><option value="Medium">{t('Medium')}</option></select><span>{rows.length} {t('cases')}</span></div>
-    <section className="panel table-panel"><div className="table-scroll"><table className="data-table priority-table"><thead><tr><th>{t('Rank')}</th><th>{t('Case')}</th><th>{t('Reason')}</th><th>{t('People at risk')}</th><th>{t('Confidence')}</th><th>{t('Last updated')}</th><th>{t('Score')}</th><th>{t('Actions')}</th></tr></thead><tbody>{rows.map((item, index) => <tr key={item.id}><td><strong>#{index + 1}</strong></td><td><strong>{item.name}</strong><small>{item.id} · {item.village}</small></td><td className="reason-cell">{text(item.reason)}</td><td>{number(item.peopleAtRisk)}</td><td>{item.confidence}%</td><td>{item.lastUpdated}</td><td><span className={`queue-score ${scoreClass(item.score)}`}>{item.score}</span></td><td><div className="queue-actions"><button onClick={() => notify(t('Case opened'), `${item.id} · ${t('Ready for official review')}`)}>{t('Review')}</button><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.village + ', Rudraprayag, Uttarakhand')}`} target="_blank" rel="noreferrer">{t('Open Map')}</a><button disabled={assigned.has(item.id)} onClick={() => assign(item.id)}>{assigned.has(item.id) ? t('Assigned') : t('Assign Survey')}</button><button className="reviewed-action" onClick={() => reviewed(item.id)}>{t('Mark Reviewed')}</button></div></td></tr>)}</tbody></table></div></section>
+    <section className="panel table-panel"><div className="table-scroll"><table className="data-table priority-table"><thead><tr><th>{t('Rank')}</th><th>{t('Case')}</th><th>{t('Reason')}</th><th>{t('People at risk')}</th><th>{t('Confidence')}</th><th>{t('Last updated')}</th><th>{t('Score')}</th><th>{t('Actions')}</th></tr></thead><tbody>{rows.map((item, index) => <tr key={item.id}><td><strong>#{index + 1}</strong></td><td><strong>{item.name}</strong><small>{item.id} · {item.village}</small></td><td className="reason-cell">{text(item.reason)}</td><td>{number(item.peopleAtRisk)}</td><td>{item.confidence}%</td><td>{item.lastUpdated}</td><td><span className={`queue-score ${scoreClass(item.score)}`}>{item.score}</span></td><td><div className="queue-actions"><button onClick={() => setSelectedCase(item)}>{t('Review')}</button><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.village + ', Rudraprayag, Uttarakhand')}`} target="_blank" rel="noreferrer">{t('Open Map')}</a><button disabled={assigned.has(item.id)} onClick={() => assign(item.id)}>{assigned.has(item.id) ? t('Assigned') : t('Assign Survey')}</button><button className="reviewed-action" onClick={() => reviewed(item.id)}>{t('Mark Reviewed')}</button></div></td></tr>)}</tbody></table></div></section>
+    <CaseReviewDrawer item={selectedCase} assigned={selectedCase ? assigned.has(selectedCase.id) : false} close={() => setSelectedCase(null)} assign={assign} markReviewed={reviewed} />
   </>
 }
 

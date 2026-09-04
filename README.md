@@ -6,7 +6,7 @@ SurakshaSetu is a working React + TypeScript and FastAPI MVP for district disast
 
 > **Safety boundary:** SurakshaSetu never issues evacuation, relocation, or land-acquisition orders. Every priority and route recommendation is provisional and displays **Official verification required**. Final action must be verified and authorised by DDMA, SDMA, or another competent authority.
 
-The detailed pilot dataset is **Rudraprayag, Uttarakhand** because the synthetic demonstration focuses on landslide, rainfall, flood and road-isolation conditions. A searchable state gate also provides dated reference profiles for all 28 states and 8 union territories using Census 2011 population baselines and LGD administrative references. Non-pilot states never inherit Rudraprayag records or receive invented red-zone or shelter-occupancy values.
+The detailed pilot dataset is **Rudraprayag, Uttarakhand** because the synthetic demonstration focuses on landslide, rainfall, flood and road-isolation conditions. A searchable state gate also provides dated reference profiles for all 28 states and 8 union territories using Census 2011 population baselines and LGD administrative references. Non-pilot states never inherit Rudraprayag records; their generated map zones and shelters are explicitly labelled as hackathon-only demonstration data.
 
 ## What works
 
@@ -17,6 +17,7 @@ The detailed pilot dataset is **Rudraprayag, Uttarakhand** because the synthetic
 - Explainable village risk profiles with component scores, confidence and source lineage.
 - Candidate-site comparison where effective capacity is the minimum essential constraint and land verification can force availability to zero.
 - Re-ranking relocation-priority queue with rank, reason, affected people, confidence, timestamps and survey/review actions.
+- Complete hazard-evidence review cards with case impact, score inputs, verification status, and hazard-specific official-source links for IMD, CWC, GSI, NCS, INCOIS, FSI, NDMA SACHET and LGD.
 - Mobile field survey with dynamic score preview, consent, no Aadhaar field, device-local offline draft and later submission flow.
 - Controlled data-upload preview for CSV, GeoJSON, Shapefile ZIP and GeoTIFF.
 - FastAPI endpoints for static risk, immediate priority, capacity, villages, alerts and source metadata.

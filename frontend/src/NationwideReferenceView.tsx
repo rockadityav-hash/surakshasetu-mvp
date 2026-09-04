@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { AlertTriangle, Calculator, CheckCircle2, ClipboardCheck, Database, Download, ExternalLink, FileUp, ShieldCheck } from 'lucide-react'
 import GoogleRiskMap from './GoogleRiskMap'
+import HazardSourceList from './HazardSourceList'
 import { buildDemoRiskLocations, buildDemoShelters, nationwideSources, type StateProfile } from './nationwideData'
 import { useI18n } from './i18n'
 
@@ -75,6 +76,8 @@ function CapacityView({ profile, notify }: { profile: StateProfile; notify: Noti
 
 function PriorityView({ profile, notify }: { profile: StateProfile; notify: Notify }) {
   const { t, text } = useI18n()
+  const [reviewHazard, setReviewHazard] = useState(profile.scenarioHazards[0])
+  const selectedHazard = profile.scenarioHazards.includes(reviewHazard) ? reviewHazard : profile.scenarioHazards[0]
   const initial = useMemo(() => [
     { id: 'DATA-01', title: 'Import habitation exposure data', reason: 'State population cannot identify local red zones', done: false },
     { id: 'DATA-02', title: 'Verify district shelter register', reason: 'No nationally standardised open occupancy source', done: false },
@@ -82,7 +85,9 @@ function PriorityView({ profile, notify }: { profile: StateProfile; notify: Noti
   ], [profile])
   const [tasks, setTasks] = useState(initial)
   const toggle = (id: string) => setTasks(items => items.map(item => item.id === id ? { ...item, done: !item.done } : item))
-  return <><Header profile={profile} title={t('Data-readiness priority queue')} copy={t('Before operational red-zone ranking, the system identifies the evidence that this state workspace is still missing.')} /><section className="panel reference-table-panel"><div className="panel-header"><div><span>{tasks.filter(item => !item.done).length} {t('actions open')}</span><h2>{t('Required verification work')}</h2></div></div><div className="table-wrap"><table><thead><tr><th>{t('Priority')}</th><th>{t('Work item')}</th><th>{t('Why it matters')}</th><th>{t('Status')}</th><th>{t('Action')}</th></tr></thead><tbody>{tasks.map((task,index) => <tr key={task.id}><td><span className={`status-pill ${index === 0 ? 'critical' : 'medium'}`}>{t(index === 0 ? 'Required' : 'Important')}</span></td><td><strong>{t(task.title)}</strong><small>{task.id} · {profile.name}</small></td><td className="reason-cell">{text(task.reason)}</td><td>{t(task.done ? 'Reviewed' : 'Pending')}</td><td><button className={task.done ? 'reviewed-action inline-action' : 'inline-action'} onClick={() => { toggle(task.id); notify(t(task.done ? 'Returned to queue' : 'Marked reviewed'), t(task.title)) }}>{t(task.done ? 'Reopen' : 'Mark reviewed')}</button></td></tr>)}</tbody></table></div></section><div className="official-note"><ShieldCheck size={18} /><p><strong>{t('No households are ranked in reference mode.')}</strong> {t('The queue demonstrates accountable review without fabricating people-at-risk records.')}</p></div></>
+  return <><Header profile={profile} title={t('Data-readiness priority queue')} copy={t('Before operational red-zone ranking, the system identifies the evidence that this state workspace is still missing.')} />
+    <section className="panel hazard-review-panel"><div className="panel-header"><div><span>{t('Hazard evidence review')}</span><h2>{t('Official sources by hazard')}</h2></div><span className="count-badge">{profile.scenarioHazards.length} {t('hazards')}</span></div><div className="hazard-review-tabs">{profile.scenarioHazards.map(hazard => <button className={selectedHazard === hazard ? 'active' : ''} key={hazard} onClick={() => setReviewHazard(hazard)}>{text(hazard)}</button>)}</div><div className="hazard-review-body"><div><span className="panel-kicker">{t('Selected scenario')}</span><h3>{text(selectedHazard)}</h3><p>{t('Review the official portals that would supply alerts and evidence for this hazard. The map remains a synthetic hackathon demonstration.')}</p></div><HazardSourceList hazard={selectedHazard} /></div></section>
+    <section className="panel reference-table-panel"><div className="panel-header"><div><span>{tasks.filter(item => !item.done).length} {t('actions open')}</span><h2>{t('Required verification work')}</h2></div></div><div className="table-wrap"><table><thead><tr><th>{t('Priority')}</th><th>{t('Work item')}</th><th>{t('Why it matters')}</th><th>{t('Status')}</th><th>{t('Action')}</th></tr></thead><tbody>{tasks.map((task,index) => <tr key={task.id}><td><span className={`status-pill ${index === 0 ? 'critical' : 'medium'}`}>{t(index === 0 ? 'Required' : 'Important')}</span></td><td><strong>{t(task.title)}</strong><small>{task.id} · {profile.name}</small></td><td className="reason-cell">{text(task.reason)}</td><td>{t(task.done ? 'Reviewed' : 'Pending')}</td><td><button className={task.done ? 'reviewed-action inline-action' : 'inline-action'} onClick={() => { toggle(task.id); notify(t(task.done ? 'Returned to queue' : 'Marked reviewed'), t(task.title)) }}>{t(task.done ? 'Reopen' : 'Mark reviewed')}</button></td></tr>)}</tbody></table></div></section><div className="official-note"><ShieldCheck size={18} /><p><strong>{t('No households are ranked in reference mode.')}</strong> {t('The queue demonstrates accountable review without fabricating people-at-risk records.')}</p></div></>
 }
 
 function SurveyView({ profile, notify }: { profile: StateProfile; notify: Notify }) {

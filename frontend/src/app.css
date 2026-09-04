@@ -330,13 +330,33 @@ button.compact-row { cursor: pointer; }.compact-row:last-child { border-bottom: 
 .survey-reference-layout { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(280px,.7fr); gap: 16px; }.reference-survey-form { padding: 0 20px 20px; }.reference-survey-form .panel-header { margin: 0 -20px 18px; }.reference-survey-form > label { margin-bottom: 12px; }.reference-survey-form textarea { resize: vertical; }.two-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }.reference-survey-form .consent-line { grid-template-columns: auto 1fr; align-items: start; padding: 10px; border-radius: 4px; background: #f4f6f7; font-weight: 600; line-height: 1.45; }.consent-line input { width: auto; margin-top: 1px; }.survey-evidence { padding: 22px; }.survey-evidence ol { margin: 14px 0 22px; padding-left: 18px; color: var(--muted); font-size: 10px; line-height: 1.6; }.survey-evidence li + li { margin-top: 8px; }.success-block { display: grid; justify-items: center; gap: 8px; margin: 18px 0; padding: 20px; border-radius: 5px; background: var(--green-soft); color: var(--green); text-align: center; }.success-block p { margin: 0; color: #44675b; font-size: 10px; line-height: 1.5; }
 .reference-data-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 16px 0; }.reference-data-grid > section { padding: 21px; }.check-list,.cross-list { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }.check-list li,.cross-list li { position: relative; padding-left: 18px; color: var(--muted); font-size: 10px; }.check-list li::before { content: '✓'; position: absolute; left: 0; color: var(--green); font-weight: 900; }.cross-list li::before { content: '×'; position: absolute; left: 1px; color: var(--red); font-weight: 900; }
 
+/* Hazard evidence review */
+.case-review-drawer { width: min(570px,96vw); }
+.case-facts { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.case-reason { display: grid; gap: 5px; margin-top: 10px; padding: 12px; border-left: 3px solid var(--amber); border-radius: 4px; background: var(--amber-soft); }
+.case-reason span,.case-reason small { color: #806c3c; font-size: 9px; }.case-reason strong { color: var(--ink); font-size: 11px; line-height: 1.45; }
+.section-copy { margin: -4px 0 12px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.hazard-source-list { display: grid; gap: 8px; }
+.hazard-source-card { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: start; gap: 10px; padding: 11px; border: 1px solid var(--line); border-radius: 5px; background: #fbfcfd; }
+.hazard-source-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 4px; background: var(--blue-soft); color: var(--blue); }
+.hazard-source-card strong,.hazard-source-card span,.hazard-source-card small { display: block; }.hazard-source-card strong { color: var(--navy); font-size: 10px; }.hazard-source-card span { margin-top: 2px; color: var(--muted); font-size: 8px; }.hazard-source-card p { margin: 6px 0 4px; color: var(--ink); font-size: 9px; line-height: 1.45; }.hazard-source-card small { color: var(--green); font-size: 8px; font-weight: 700; }
+.hazard-source-card > a { display: inline-flex; align-items: center; gap: 4px; color: var(--blue); font-size: 8px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.case-review-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; }
+.hazard-review-panel { margin-bottom: 16px; overflow: hidden; }
+.hazard-review-tabs { display: flex; flex-wrap: wrap; gap: 7px; padding: 15px 18px 0; }
+.hazard-review-tabs button { padding: 7px 10px; border: 1px solid #c9d4dc; border-radius: 4px; background: #fff; color: var(--muted); font-size: 9px; font-weight: 800; cursor: pointer; }.hazard-review-tabs button.active { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+.hazard-review-body { display: grid; grid-template-columns: minmax(190px,.55fr) minmax(0,1.45fr); gap: 18px; padding: 16px 18px 20px; }.hazard-review-body h3 { margin: 4px 0 7px; color: var(--navy); font-family: var(--serif); font-size: 20px; }.hazard-review-body > div:first-child > p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+
 @media (max-width: 900px) {
   .reference-layout,.capacity-reference-grid,.survey-reference-layout { grid-template-columns: 1fr; }
   .reference-source-list,.reference-source-list.compact { grid-template-columns: 1fr; }
   .capacity-input-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hazard-review-body { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
   .reference-banner { grid-template-columns: auto 1fr; }.reference-banner em { grid-column: 2; white-space: normal; }
   .missing-data-panel { grid-template-columns: auto 1fr; }.missing-data-panel .primary-button { grid-column: 1 / -1; justify-content: center; }
   .capacity-input-grid,.capacity-subtract,.two-fields,.reference-data-grid { grid-template-columns: 1fr; }
+  .case-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hazard-source-card { grid-template-columns: auto minmax(0,1fr); }.hazard-source-card > a { grid-column: 2; }
 }
