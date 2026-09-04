@@ -7,6 +7,8 @@
 }
 
 @media (max-width: 900px) {
+  .official-baseline { grid-template-columns: auto 1fr; }
+  .official-baseline dl { grid-column: 1 / -1; padding-left: 34px; }
   .risk-workbench { grid-template-columns: 1fr; }
   .habitation-list { max-height: 440px; border-right: 0; border-bottom: 1px solid var(--line); }
   .workbench-map { min-height: 480px; }
@@ -44,6 +46,8 @@
   .page-header { align-items: flex-start; flex-direction: column; gap: 13px; }
   .page-header > button { width: 100%; }
   .demo-banner { align-items: flex-start; flex-wrap: wrap; }
+  .official-baseline { align-items: flex-start; }
+  .official-baseline dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-left: 0; }
   .snapshot-date { width: 100%; margin-left: 29px; }
   .alert-strip { align-items: flex-start; flex-wrap: wrap; }
   .alert-strip button { margin-left: 49px; }

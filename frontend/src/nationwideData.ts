@@ -1,4 +1,4 @@
-import type { Shelter, Village } from './data'
+import type { CandidateSite, PriorityCase, Shelter, Village } from './data'
 
 export type ReferenceSource = {
   name: string
@@ -181,4 +181,43 @@ export function buildDemoShelters(profile: StateProfile): Shelter[] {
     { id: 'DEMO-SHELTER-01', name: `${profile.capital} North Relief Centre`, lat: profile.lat + north.lat, lng: profile.lng + north.lng, maximumCapacity: 800, currentOccupants: 210, availableCapacity: 590, status: 'Open' as const, routeSafety: 'Clear' as const },
     { id: 'DEMO-SHELTER-02', name: `${profile.capital} Community Shelter`, lat: profile.lat + community.lat, lng: profile.lng + community.lng, maximumCapacity: 620, currentOccupants: 180, availableCapacity: 440, status: 'Limited' as const, routeSafety: 'Caution' as const },
   ].map(shelter => ({ ...shelter, state: profile.name, district: `${profile.capital} demonstration district`, sourceType: 'demo' as const }))
+}
+
+export function buildDemoPriorityCases(profile: StateProfile, locations = buildDemoRiskLocations(profile)): PriorityCase[] {
+  return locations.map((location, index) => ({
+    state: profile.name,
+    district: location.district,
+    id: `DEMO-${profile.name.replace(/[^A-Z]/gi, '').slice(0, 3).toUpperCase()}-${String(index + 1).padStart(3, '0')}`,
+    name: `${location.name} response cluster`,
+    village: location.name,
+    hazard: location.hazard,
+    score: Math.min(96, location.score + (index % 2 ? 2 : 4)),
+    priority: priorityForScore(Math.min(96, location.score + (index % 2 ? 2 : 4))),
+    warning: location.score >= 75 ? 'Orange' : location.score >= 50 ? 'Yellow' : 'Advisory',
+    vulnerable: `${Math.max(4, Math.round(location.population * .08))} children · ${Math.max(2, Math.round(location.population * .04))} elderly`,
+    verified: index === 2 ? 'Field checked' : index === 4 ? 'Verified' : 'Pending',
+    reason: 'Hazard scenario with elevated exposure and route verification pending',
+    peopleAtRisk: Math.max(20, Math.round(location.population * (.16 + index * .025))),
+    confidence: location.confidence,
+    lastUpdated: '03 Sep 2026, 10:00 IST',
+  }))
+}
+
+export function buildDemoCandidateSites(profile: StateProfile): CandidateSite[] {
+  const demoShelters = buildDemoShelters(profile)
+  const extra = demoOffset(profile, -.08, -.065)
+  const inputs = [
+    { shelter: demoShelters[0], landStatus: 'Verified government land', hazard: 'Low' as const, housing: 920, water: 800, sanitation: 860, health: 780, school: 840, road: 880, bottleneck: 'Health services' },
+    { shelter: demoShelters[1], landStatus: 'Legal review pending', hazard: 'Moderate' as const, housing: 760, water: 690, sanitation: 720, health: 650, school: 620, road: 700, bottleneck: 'School capacity' },
+    { shelter: { ...demoShelters[1], id: 'DEMO-SHELTER-03', name: `${profile.capital} Transit Site`, lat: profile.lat + extra.lat, lng: profile.lng + extra.lng, maximumCapacity: 360, currentOccupants: 80, availableCapacity: 0, status: 'Closed' as const, routeSafety: 'Unsafe' as const }, landStatus: 'Ownership unverified', hazard: 'High' as const, housing: 520, water: 480, sanitation: 450, health: 410, school: 430, road: 390, bottleneck: 'Land verification' },
+  ]
+  return inputs.map(({ shelter, ...input }, index) => {
+    const effective = Math.min(input.housing, input.water, input.sanitation, input.health, input.school, input.road, shelter.maximumCapacity)
+    return {
+      id: `DEMO-SITE-${index + 1}`, state: profile.name, district: shelter.district, name: shelter.name, lat: shelter.lat, lng: shelter.lng,
+      landStatus: input.landStatus, effective, available: input.landStatus === 'Ownership unverified' ? 0 : Math.max(0, effective - shelter.currentOccupants), distance: 3.8 + index * 4.6,
+      bottleneck: input.bottleneck, hazard: input.hazard, housing: input.housing, water: input.water, sanitation: input.sanitation, health: input.health, school: input.school, road: input.road,
+      maximumCapacity: shelter.maximumCapacity, currentOccupants: shelter.currentOccupants, status: shelter.status, routeSafety: shelter.routeSafety, travelTime: 14 + index * 11,
+    }
+  })
 }

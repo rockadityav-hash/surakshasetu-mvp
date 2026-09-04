@@ -107,6 +107,15 @@ main { max-width: 1540px; margin: 0 auto; padding: 28px 30px 54px; }
 .demo-banner strong, .demo-banner span { display: block; }
 .demo-banner strong { font-size: 12px; }
 .demo-banner div span { margin-top: 1px; color: #796b38; font-size: 11px; }
+.official-baseline { display: grid; grid-template-columns: auto minmax(220px, 1fr) auto; align-items: center; gap: 14px; margin-bottom: 10px; padding: 12px 15px; border: 1px solid #bfd8e8; border-left: 4px solid #176b9b; border-radius: 6px; background: #f3f9fc; color: #173d55; }
+.official-baseline > svg { color: #176b9b; }
+.official-baseline > div strong, .official-baseline > div span { display: block; }
+.official-baseline > div strong { font-size: 13px; }
+.official-baseline > div span { margin-top: 3px; max-width: 650px; color: #587183; font-size: 11px; line-height: 1.45; }
+.official-baseline dl { display: flex; gap: 22px; margin: 0; }
+.official-baseline dl div { min-width: 112px; }
+.official-baseline dt { color: #648093; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
+.official-baseline dd { margin: 3px 0 0; color: #102f43; font-size: 13px; font-weight: 800; }
 .snapshot-date { margin-left: auto; white-space: nowrap; color: #796b38; font-size: 10px; }
 .alert-strip { min-height: 68px; display: flex; align-items: center; gap: 13px; margin-bottom: 16px; padding: 11px 15px; border: 1px solid #ecc9aa; border-left: 4px solid var(--orange); border-radius: 6px; background: #fff9f4; }
 .alert-strip-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--orange-soft); color: var(--orange); }
