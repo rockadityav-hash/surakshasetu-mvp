@@ -5,11 +5,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .capacity import calculate_capacity
 from .connectors import connector_catalogue, demo_import_jobs
-from .models import CapacityInput, ConfidenceInput, FieldSurveyInput, PriorityInput, RedZoneRiskInput, RiskWeightsInput, RouteInput, StaticRiskInput
+from .models import CapacityInput, ConfidenceInput, FieldSurveyInput, PriorityInput, RedZoneRiskInput, RiskWeightsInput, RouteInput, ShelterRecommendationInput, StaticRiskInput
 from .nationwide_reference import SOURCE_REGISTER, STATE_REFERENCES, find_state_reference
 from .routes import compute_google_routes
 from .sample_data import ALERTS, DATA_SOURCES, VILLAGES
 from .scoring import RED_ZONE_WEIGHTS, calculate_confidence, calculate_immediate_priority, calculate_red_zone_risk, calculate_static_risk
+from .shelter_recommendation import WEIGHTS as SHELTER_WEIGHTS, evaluate_shelters
 
 app = FastAPI(
     title="SurakshaSetu API",
@@ -108,6 +109,26 @@ def capacity(payload: CapacityInput, _: str = Depends(demo_role)) -> dict:
     allocated = values.pop("allocated_relocatees")
     legal = values.pop("legally_available")
     return calculate_capacity(values, current, allocated, legal).to_dict()
+
+
+@app.post("/api/v1/shelters/recommend")
+def recommend_shelters(payload: ShelterRecommendationInput, _: str = Depends(demo_role)) -> dict:
+    """Screen first, then rank; unknown critical evidence is never treated as safe."""
+    results = evaluate_shelters(
+        payload.disaster,
+        payload.people,
+        [item.model_dump() for item in payload.shelters],
+    )
+    return {
+        "disaster": payload.disaster,
+        "people": payload.people,
+        "items": results,
+        "ranked_count": sum(item["decision"] == "eligible" for item in results),
+        "weights": SHELTER_WEIGHTS,
+        "satellite_imagery_used": False,
+        "input_policy": "Surveyed levels, notified hazard records, engineering and field checks, road status, capacity and service audits.",
+        "notice": "Decision support only. Authorised field verification is required before opening a shelter or moving people.",
+    }
 
 
 @app.post("/api/v1/scoring/red-zone")

@@ -6,6 +6,7 @@ import GoogleRiskMap from './GoogleRiskMap'
 import HazardSourceList from './HazardSourceList'
 import StateGate from './StateGate'
 import { buildDemoCandidateSites, buildDemoPriorityCases, buildDemoRiskLocations, buildDemoShelters, getStateProfile, type StateProfile } from './nationwideData'
+import { disasterOptions, evaluateShelters, recommendationWeights, type DisasterType, type ShelterEvaluation } from './shelterRecommendation'
 import { sourcesForHazard } from './hazardSources'
 
 type ViewId = 'overview' | 'map' | 'villages' | 'capacity' | 'priority' | 'survey' | 'data'
@@ -81,10 +82,82 @@ function SiteDetail({ site }: { site: CandidateSite }) {
   return <aside className="panel capacity-detail"><span className="panel-kicker">{t('Selected site')}</span><h2>{site.name}</h2><div className="capacity-highlight"><span>{t('Available capacity')}</span><strong>{number(site.available)}</strong><small>{t('People after current population and allocations')}</small></div><div className="constraint-list">{constraints.map(key => <div key={key}><div><span>{labels[key]}</span><strong>{number(site[key])}</strong></div><div className="bar"><i className={site[key] === site.effective ? 'limit' : ''} style={{ width: `${Math.min(100, site[key] / 13)}%` }} /></div></div>)}</div><div className="limiting-note"><span>{t('Limiting factor')}</span><strong>{text(site.bottleneck)}</strong><p>{text(site.landStatus)}</p></div></aside>
 }
 
+function ShelterDecisionBadge({ evaluation }: { evaluation: ShelterEvaluation }) {
+  const { t } = useI18n()
+  const label = evaluation.decision === 'eligible' ? t('Eligible') : evaluation.decision === 'verification_required' ? t('Verification required') : t('Rejected')
+  return <span className={`shelter-decision ${evaluation.decision}`}>{label}</span>
+}
+
+function ShelterRecommendationWorkbench({ candidateSites }: { candidateSites: CandidateSite[] }) {
+  const { t, text, number } = useI18n()
+  const [disaster, setDisaster] = useState<DisasterType>('flood')
+  const [people, setPeople] = useState(250)
+  const evaluations = useMemo(() => evaluateShelters(disaster, people, candidateSites), [candidateSites, disaster, people])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = evaluations.find(item => item.site.id === selectedId) ?? evaluations[0]
+  useEffect(() => setSelectedId(evaluations[0]?.site.id ?? null), [candidateSites])
+  const factorRows = selected ? [
+    [t('Disaster safety'), selected.factors.hazardSafety, `${recommendationWeights.hazardSafety * 100}%`],
+    [t('Route access'), selected.factors.routeAccess, `${recommendationWeights.routeAccess * 100}%`],
+    [t('Usable capacity'), selected.factors.capacity, `${recommendationWeights.capacity * 100}%`],
+    [t('Essential services'), selected.factors.essentialServices, `${recommendationWeights.essentialServices * 100}%`],
+    [t('Distance'), selected.factors.proximity, `${recommendationWeights.proximity * 100}%`],
+  ] as [string, number, string][] : []
+  const selectedLabel = disasterOptions.find(option => option.value === disaster)?.label ?? 'Flood'
+  const safety = selected?.site.safetyProfile
+  const evidenceLabels: Record<string, string> = {
+    landVerification: 'Land verification', safetyProfile: 'Shelter safety profile', routeSafety: 'Route safety',
+    surveyedElevationM: 'Surveyed ground level', planningFloodLevelM: 'Planning flood level', inNotifiedFloodplain: 'Floodplain record', drainage: 'Drainage condition',
+    landslideSusceptibility: 'Landslide susceptibility', inLandslideRunout: 'Landslide run-out record', slopeStability: 'Slope stability', structuralAudit: 'Structural audit',
+    seismicCompliance: 'Seismic compliance', liquefactionRisk: 'Liquefaction risk', windResistance: 'Wind-resistance audit', inStormSurgeZone: 'Storm-surge record',
+    waterReliability: 'Drinking-water reliability', backupPower: 'Backup power', ventilation: 'Ventilation', medicalAccess: 'Medical access', fireClearanceM: 'Fire-break clearance', vegetationRisk: 'Vegetation fire risk',
+  }
+
+  return <section className="panel shelter-workbench">
+    <div className="shelter-workbench-header">
+      <div>
+        <span className="panel-kicker">{t('Rule-based safety screening')}</span>
+        <h2>{t('Find a shelter for the selected calamity')}</h2>
+        <p>{t('Unsafe sites are removed first. Only the remaining sites are ranked.')}</p>
+      </div>
+      <div className="shelter-controls">
+        <label>{t('Calamity')}<select value={disaster} onChange={event => setDisaster(event.target.value as DisasterType)}>{disasterOptions.map(option => <option key={option.value} value={option.value}>{t(option.label)}</option>)}</select></label>
+        <label>{t('People to accommodate')}<input type="number" min="1" max="1000000" value={people} onChange={event => setPeople(Math.max(1, Number(event.target.value) || 1))} /></label>
+      </div>
+    </div>
+    <div className="algorithm-safeguard"><ShieldCheck size={18} /><div><strong>{t('No satellite imagery used')}</strong><span>{t('This demo uses surveyed levels, official hazard records, engineering checks, road status, capacity and service audits.')}</span></div><em>{t('DEMO INPUTS')}</em></div>
+    <div className="shelter-results-layout">
+      <div className="shelter-ranking" role="list" aria-label={t('Shelter screening results')}>
+        {evaluations.map(evaluation => <button type="button" role="listitem" key={evaluation.site.id} className={selected?.site.id === evaluation.site.id ? 'selected' : ''} onClick={() => setSelectedId(evaluation.site.id)}>
+          <span className="rank-number">{evaluation.rank ? `#${evaluation.rank}` : '—'}</span>
+          <span className="rank-copy"><strong>{text(evaluation.site.name)}</strong><small>{evaluation.site.distance} km · {number(evaluation.site.available)} {t('spaces available')}</small></span>
+          <span className="rank-outcome"><ShelterDecisionBadge evaluation={evaluation} />{evaluation.score !== null && <b>{evaluation.score}/100</b>}</span>
+        </button>)}
+      </div>
+      {selected && <article className="shelter-explanation">
+        <header><div><span>{selected.rank ? `${t('Rank')} #${selected.rank}` : t('Screening result')}</span><h3>{text(selected.site.name)}</h3></div><div className="recommendation-score"><ShelterDecisionBadge evaluation={selected} /><strong>{selected.score ?? '—'}<small>/100</small></strong></div></header>
+        <div className="evidence-status"><Database size={16} /><div><strong>{t('Synthetic demonstration measurements')}</strong><span>{t('Demo record')} · {safety?.recordDate.split(' · ').at(-1)} · {t('Confidence')} {selected.confidence}%</span></div></div>
+        {disaster === 'flood' && safety && <><div className="flood-level-check"><span>{t('Surveyed ground level')}<strong>{safety.surveyedElevationM} m</strong></span><i aria-hidden="true" /><span>{t('Planning flood level')}<strong>{safety.planningFloodLevelM} m</strong></span><b>{t('Elevation margin')} {safety.surveyedElevationM !== null && safety.planningFloodLevelM !== null ? `${(safety.surveyedElevationM - safety.planningFloodLevelM).toFixed(1)} m` : t('Unknown')}</b></div><p className="flood-safety-note"><AlertTriangle size={15} />{t('Higher ground is not automatically safe. An unstable slope, unsafe route, failed structure or insufficient capacity can still reject it.')}</p></>}
+        <div className="factor-score-list">{factorRows.map(([label, value, weight]) => <div key={label}><span>{label}<small>{t('Weight')} {weight}</small></span><div><i style={{ width: `${value}%` }} /></div><strong>{value}</strong></div>)}</div>
+        <div className="decision-reasons">
+          <section><h4>{t('Why this result')}</h4><ul>{selected.reasons.map(reason => <li key={reason}><CheckCircle2 size={14} />{t(reason)}</li>)}</ul></section>
+          {selected.blockers.length > 0 && <section className="blockers"><h4>{t('Safety blockers')}</h4><ul>{selected.blockers.map(reason => <li key={reason}><AlertTriangle size={14} />{t(reason)}</li>)}</ul></section>}
+          {selected.missingFields.length > 0 && <section className="missing-evidence"><h4>{t('Evidence still required')}</h4><p>{selected.missingFields.map(field => t(evidenceLabels[field] ?? field)).join(' · ')}</p></section>}
+        </div>
+        <footer><strong>{t('Data to verify before use')}</strong><span>{t(selectedLabel)} · {t('shelter checks')}</span><div><a href="https://nidm.gov.in/PDF/pubs/NDMA/24.pdf" target="_blank" rel="noreferrer">NDMA {t('shelter guidance')}<ExternalLink size={12} /></a><a href="https://cwc.gov.in/" target="_blank" rel="noreferrer">CWC {t('flood records')}<ExternalLink size={12} /></a><a href="https://bhusanket.gsi.gov.in/" target="_blank" rel="noreferrer">GSI {t('slope records')}<ExternalLink size={12} /></a><a href="https://idrn.nidm.gov.in/" target="_blank" rel="noreferrer">IDRN {t('resource records')}<ExternalLink size={12} /></a></div></footer>
+      </article>}
+    </div>
+    <div className="human-decision-note"><AlertTriangle size={16} /><span><strong>{t('Officer approval required.')}</strong> {t('Replace every demo value with a dated official record or field check before moving people.')}</span></div>
+  </section>
+}
+
 function CapacityView({ notify, candidateSites }: { notify: (title: string, copy: string) => void; candidateSites: CandidateSite[] }) {
   const { t, text, number } = useI18n(); const [selected, setSelected] = useState(0)
   useEffect(() => setSelected(0), [candidateSites])
-  return <><PageHeader eyebrow={t('Preparedness planning')} title={t('Relocation site capacity')} copy={t('Compare essential services and legal land status before considering a receiving site.')} action={<button className="primary-button" onClick={() => notify(t('Capacity recalculated'), t('All six constraints were evaluated'))}><RefreshCw size={15} />{t('Recalculate')}</button>} /><div className="method-banner"><strong>MIN</strong><p><b>{t('Effective capacity')}</b>{t('The smallest available capacity across housing, water, sanitation, health, school and roads.')}</p></div><div className="capacity-layout"><section className="panel table-panel"><div className="table-scroll"><table className="data-table"><thead><tr><th>{t('Candidate site')}</th><th>{t('Land verification')}</th><th>{t('Hazard')}</th><th>{t('Effective')}</th><th>{t('Available')}</th><th>{t('Distance')}</th><th>{t('Constraint')}</th></tr></thead><tbody>{candidateSites.map((site, index) => <tr key={site.id} className={selected === index ? 'selected' : ''} onClick={() => setSelected(index)}><td><strong>{site.name}</strong><small>{site.id}</small></td><td><span className={`land-status ${site.landStatus.includes('Verified') ? 'verified' : site.landStatus.includes('pending') ? 'pending' : 'unverified'}`}>{text(site.landStatus)}</span></td><td>{text(site.hazard)}</td><td><strong>{number(site.effective)}</strong></td><td><strong>{number(site.available)}</strong></td><td>{site.distance} km</td><td>{text(site.bottleneck)}</td></tr>)}</tbody></table></div></section>{candidateSites[selected] && <SiteDetail site={candidateSites[selected]} />}</div></>
+  return <><PageHeader eyebrow={t('Preparedness planning')} title={t('Calamity-aware shelter identification')} copy={t('Screen shelters using disaster-specific safety checks, then compare capacity and access.')} action={<button className="primary-button" onClick={() => notify(t('Shelters screened'), t('Hard safety checks and weighted ranking were recalculated'))}><RefreshCw size={15} />{t('Recalculate')}</button>} />
+    <ShelterRecommendationWorkbench candidateSites={candidateSites} />
+    <div className="capacity-section-heading"><div><span className="panel-kicker">{t('Capacity audit')}</span><h2>{t('Service and capacity details')}</h2></div><div className="method-banner"><strong>MIN</strong><p><b>{t('Effective capacity')}</b>{t('The smallest available capacity across housing, water, sanitation, health, school and roads.')}</p></div></div>
+    <div className="capacity-layout"><section className="panel table-panel"><div className="table-scroll"><table className="data-table"><thead><tr><th>{t('Candidate site')}</th><th>{t('Land verification')}</th><th>{t('Hazard')}</th><th>{t('Effective')}</th><th>{t('Available')}</th><th>{t('Distance')}</th><th>{t('Constraint')}</th></tr></thead><tbody>{candidateSites.map((site, index) => <tr key={site.id} className={selected === index ? 'selected' : ''} onClick={() => setSelected(index)}><td><strong>{site.name}</strong><small>{site.id}</small></td><td><span className={`land-status ${site.landStatus.includes('Verified') ? 'verified' : site.landStatus.includes('pending') ? 'pending' : 'unverified'}`}>{text(site.landStatus)}</span></td><td>{text(site.hazard)}</td><td><strong>{number(site.effective)}</strong></td><td><strong>{number(site.available)}</strong></td><td>{site.distance} km</td><td>{text(site.bottleneck)}</td></tr>)}</tbody></table></div></section>{candidateSites[selected] && <SiteDetail site={candidateSites[selected]} />}</div></>
 }
 
 function LegacyPriorityView({ notify }: { notify: (title: string, copy: string) => void }) {

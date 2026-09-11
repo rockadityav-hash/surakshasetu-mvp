@@ -6,7 +6,7 @@
   .source-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1080px) {
   .official-baseline { grid-template-columns: auto 1fr; }
   .official-baseline dl { grid-column: 1 / -1; padding-left: 34px; }
   .risk-workbench { grid-template-columns: 1fr; }

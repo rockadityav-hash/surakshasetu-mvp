@@ -1,3 +1,5 @@
+import { createDemoSafetyProfile, type ShelterSafetyProfile } from './shelterRecommendation'
+
 export type Priority = 'Critical' | 'High' | 'Medium' | 'Low'
 
 export interface Village {
@@ -44,6 +46,7 @@ export interface CandidateSite {
   status: 'Open' | 'Limited' | 'Closed'
   routeSafety: 'Clear' | 'Caution' | 'Unsafe'
   travelTime: number
+  safetyProfile: ShelterSafetyProfile
 }
 
 export interface PriorityCase {
@@ -90,10 +93,10 @@ export const villages: Village[] = [
 ]
 
 export const sites: CandidateSite[] = [
-  {id:'SHEL-RPG-01',state:'Uttarakhand',district:'Rudraprayag',name:'Kund Plateau A',lat:30.4850,lng:79.0830,landStatus:'Verified government land',effective:820,available:610,distance:12.4,bottleneck:'Drinking water',hazard:'Low',housing:1240,water:820,sanitation:980,health:900,school:860,road:1100,maximumCapacity:820,currentOccupants:210,status:'Open',routeSafety:'Clear',travelTime:28},
-  {id:'SHEL-RPG-02',state:'Uttarakhand',district:'Rudraprayag',name:'Agastyamuni Terrace',lat:30.4086,lng:79.0225,landStatus:'Legal review pending',effective:640,available:390,distance:8.7,bottleneck:'School capacity',hazard:'Low',housing:910,water:780,sanitation:720,health:690,school:640,road:830,maximumCapacity:640,currentOccupants:250,status:'Limited',routeSafety:'Caution',travelTime:22},
-  {id:'SHEL-RPG-03',state:'Uttarakhand',district:'Rudraprayag',name:'Chopta Transit Site',lat:30.4907,lng:79.1570,landStatus:'Verified government land',effective:410,available:310,distance:18.2,bottleneck:'Road access',hazard:'Moderate',housing:760,water:620,sanitation:530,health:480,school:510,road:410,maximumCapacity:410,currentOccupants:100,status:'Open',routeSafety:'Caution',travelTime:44},
-  {id:'SHEL-RPG-04',state:'Uttarakhand',district:'Rudraprayag',name:'Tilwara Expansion',lat:30.3150,lng:78.9980,landStatus:'Ownership unverified',effective:290,available:0,distance:4.3,bottleneck:'Land verification',hazard:'High',housing:520,water:470,sanitation:430,health:390,school:380,road:440,maximumCapacity:290,currentOccupants:290,status:'Closed',routeSafety:'Unsafe',travelTime:14}
+  {id:'SHEL-RPG-01',state:'Uttarakhand',district:'Rudraprayag',name:'Kund Plateau A',lat:30.4850,lng:79.0830,landStatus:'Verified government land',effective:820,available:610,distance:12.4,bottleneck:'Drinking water',hazard:'Low',housing:1240,water:820,sanitation:980,health:900,school:860,road:1100,maximumCapacity:820,currentOccupants:210,status:'Open',routeSafety:'Clear',travelTime:28,safetyProfile:createDemoSafetyProfile(0)},
+  {id:'SHEL-RPG-02',state:'Uttarakhand',district:'Rudraprayag',name:'Agastyamuni Terrace',lat:30.4086,lng:79.0225,landStatus:'Legal review pending',effective:640,available:390,distance:8.7,bottleneck:'School capacity',hazard:'Low',housing:910,water:780,sanitation:720,health:690,school:640,road:830,maximumCapacity:640,currentOccupants:250,status:'Limited',routeSafety:'Caution',travelTime:22,safetyProfile:createDemoSafetyProfile(1)},
+  {id:'SHEL-RPG-03',state:'Uttarakhand',district:'Rudraprayag',name:'Chopta Transit Site',lat:30.4907,lng:79.1570,landStatus:'Verified government land',effective:410,available:310,distance:18.2,bottleneck:'Road access',hazard:'Moderate',housing:760,water:620,sanitation:530,health:480,school:510,road:410,maximumCapacity:410,currentOccupants:100,status:'Open',routeSafety:'Caution',travelTime:44,safetyProfile:createDemoSafetyProfile(2)},
+  {id:'SHEL-RPG-04',state:'Uttarakhand',district:'Rudraprayag',name:'Tilwara Expansion',lat:30.3150,lng:78.9980,landStatus:'Ownership unverified',effective:290,available:0,distance:4.3,bottleneck:'Land verification',hazard:'High',housing:520,water:470,sanitation:430,health:390,school:380,road:440,maximumCapacity:290,currentOccupants:290,status:'Closed',routeSafety:'Unsafe',travelTime:14,safetyProfile:createDemoSafetyProfile(3)}
 ]
 
 export const priorityCases: PriorityCase[] = [

@@ -1,4 +1,5 @@
 import type { CandidateSite, PriorityCase, Shelter, Village } from './data'
+import { createDemoSafetyProfile } from './shelterRecommendation'
 
 export type ReferenceSource = {
   name: string
@@ -217,7 +218,7 @@ export function buildDemoCandidateSites(profile: StateProfile): CandidateSite[] 
       id: `DEMO-SITE-${index + 1}`, state: profile.name, district: shelter.district, name: shelter.name, lat: shelter.lat, lng: shelter.lng,
       landStatus: input.landStatus, effective, available: input.landStatus === 'Ownership unverified' ? 0 : Math.max(0, effective - shelter.currentOccupants), distance: 3.8 + index * 4.6,
       bottleneck: input.bottleneck, hazard: input.hazard, housing: input.housing, water: input.water, sanitation: input.sanitation, health: input.health, school: input.school, road: input.road,
-      maximumCapacity: shelter.maximumCapacity, currentOccupants: shelter.currentOccupants, status: shelter.status, routeSafety: shelter.routeSafety, travelTime: 14 + index * 11,
+      maximumCapacity: shelter.maximumCapacity, currentOccupants: shelter.currentOccupants, status: shelter.status, routeSafety: shelter.routeSafety, travelTime: 14 + index * 11, safetyProfile: createDemoSafetyProfile(index),
     }
   })
 }

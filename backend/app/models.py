@@ -87,3 +87,42 @@ class FieldSurveyInput(BaseModel):
     photo_references: list[str] = Field(default_factory=list, max_length=10)
     verification_status: Literal["pending", "field_checked", "verified"] = "pending"
     consent_acknowledged: bool
+
+
+class ShelterSafetyInput(BaseModel):
+    id: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=2, max_length=200)
+    status: Literal["open", "limited", "closed"]
+    available_capacity: int = Field(ge=0)
+    route_safety: Literal["clear", "caution", "unsafe"] | None = None
+    land_verified: bool | None = None
+    distance_km: float = Field(ge=0)
+    data_confidence: int = Field(default=70, ge=0, le=100)
+
+    # Surveyed or officially recorded inputs. None means "not verified", never
+    # zero. The recommender keeps such a site out of the ranked shortlist.
+    surveyed_elevation_m: float | None = None
+    planning_flood_level_m: float | None = None
+    in_notified_floodplain: bool | None = None
+    drainage: Literal["good", "limited", "poor"] | None = None
+    landslide_susceptibility: Literal["low", "moderate", "high"] | None = None
+    in_landslide_runout: bool | None = None
+    slope_stability: Literal["good", "limited", "poor"] | None = None
+    structural_audit: Literal["verified", "conditional", "failed"] | None = None
+    seismic_compliance: Literal["verified", "conditional", "failed"] | None = None
+    liquefaction_risk: Literal["low", "moderate", "high"] | None = None
+    wind_resistance: Literal["verified", "conditional", "failed"] | None = None
+    in_storm_surge_zone: bool | None = None
+    water_reliability: Literal["good", "limited", "poor"] | None = None
+    sanitation: Literal["good", "limited", "poor"] | None = None
+    backup_power: Literal["good", "limited", "poor"] | None = None
+    ventilation: Literal["good", "limited", "poor"] | None = None
+    medical_access: Literal["good", "limited", "poor"] | None = None
+    fire_clearance_m: float | None = Field(default=None, ge=0)
+    vegetation_risk: Literal["low", "moderate", "high"] | None = None
+
+
+class ShelterRecommendationInput(BaseModel):
+    disaster: Literal["flood", "landslide", "earthquake", "cyclone", "heatwave", "wildfire"]
+    people: int = Field(gt=0, le=1_000_000)
+    shelters: list[ShelterSafetyInput] = Field(min_length=1, max_length=500)
