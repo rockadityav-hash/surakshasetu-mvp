@@ -33,7 +33,7 @@ export default function StateGate({ current, open, onClose, onSelect }: Props) {
   return <div className="state-gate" role="dialog" aria-modal="true" aria-labelledby="state-gate-title">
     <div className="state-gate-card">
       {current && <button className="state-gate-close" onClick={onClose} aria-label={t('Close')}><X size={20} /></button>}
-      <div className="state-gate-brand"><span><ShieldCheck /></span><div><strong>SurakshaSetu</strong><small>{t('Government disaster risk decision support')}</small></div></div>
+      <div className="state-gate-brand"><span><img src="/surakshasetu-mark.svg" alt="" width="30" height="30" /></span><div><strong>SurakshaSetu</strong><small>{t('Government disaster risk decision support')}</small></div></div>
       <div className="state-gate-heading">
         <p className="eyebrow">{t('Monitoring jurisdiction')}</p>
         <h1 id="state-gate-title">{t('Select the State You Want to Monitor')}</h1>
@@ -49,4 +49,3 @@ export default function StateGate({ current, open, onClose, onSelect }: Props) {
     </div>
   </div>
 }
-

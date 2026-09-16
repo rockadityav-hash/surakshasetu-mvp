@@ -1,9 +1,8 @@
 """Explainable, calamity-aware shelter screening and ranking.
 
-The module deliberately does not consume satellite imagery.  It expects values
-from surveyed levels, notified hazard records, engineering/field inspections,
-road status and shelter-service audits.  A result is decision support only:
-authorised officers must verify the inputs before using it operationally.
+Satellite interpretations can warn, block or hold a site for verification, but
+they never certify a shelter as safe. Surveyed levels, notified hazard records,
+engineering/field inspections, routes, capacity and services remain mandatory.
 """
 
 from __future__ import annotations
@@ -23,6 +22,7 @@ WEIGHTS = {
     "essential_services": 0.15,
     "proximity": 0.05,
 }
+SATELLITE_SHARE_OF_HAZARD = 0.20
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,7 @@ class Evaluation:
     blockers: list[str]
     missing_fields: list[str]
     data_confidence: int
+    satellite_evidence: dict[str, Any] | None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -50,6 +51,7 @@ class Evaluation:
             "blockers": self.blockers,
             "missing_fields": self.missing_fields,
             "data_confidence": self.data_confidence,
+            "satellite_evidence": self.satellite_evidence,
             "human_verification_required": True,
         }
 
@@ -74,6 +76,37 @@ def _boolean_score(value: bool | None, *, safe_when: bool = True) -> int:
 
 def _required_missing(site: dict[str, Any], fields: list[str]) -> list[str]:
     return [field for field in fields if site.get(field) is None]
+
+
+def _satellite_assessment(disaster: DisasterType, site: dict[str, Any]) -> tuple[int, list[str], list[str], list[str]]:
+    """Score a supplied interpretation; absence or weak QA never means safe."""
+
+    evidence = site.get("satellite_evidence")
+    if not evidence:
+        return 0, [], [], ["satellite_evidence"]
+    if evidence.get("quality") == "unusable":
+        return 0, [], [], ["satellite_image_quality"]
+
+    missing: list[str] = []
+    reasons: list[str] = []
+    blockers: list[str] = []
+    if evidence.get("mode") == "analyst_verified" and evidence.get("analyst_reviewed") is not True:
+        missing.append("satellite_analyst_review")
+    signal = (evidence.get("hazard_signals") or {}).get(disaster)
+    if signal is None:
+        return 0, reasons, blockers, [*missing, "satellite_hazard_signal"]
+    if evidence.get("quality") == "limited":
+        missing.append("satellite_image_quality")
+    if signal == "unsafe":
+        blockers.append("Satellite interpretation indicates an unsafe condition for the selected disaster.")
+    elif signal == "watch":
+        reasons.append("Satellite interpretation shows a warning signal that needs field confirmation.")
+        missing.append("satellite_field_confirmation")
+    else:
+        reasons.append("No disaster-specific warning signal was identified in the supplied satellite interpretation.")
+    signal_score = {"clear": 100, "watch": 55, "unsafe": 0}[signal]
+    quality_score = 100 if evidence.get("quality") == "usable" else 55
+    return round(signal_score * 0.80 + quality_score * 0.20), reasons, blockers, missing
 
 
 def _hazard_assessment(disaster: DisasterType, site: dict[str, Any]) -> tuple[int, list[str], list[str], list[str]]:
@@ -226,11 +259,20 @@ def evaluate_shelters(disaster: DisasterType, people: int, shelters: list[dict[s
         if site.get("structural_audit") == "failed":
             blockers.append("Shelter failed its structural audit.")
 
-        hazard_score, hazard_reasons, hazard_blockers, hazard_missing = _hazard_assessment(disaster, site)
+        field_hazard_score, hazard_reasons, hazard_blockers, hazard_missing = _hazard_assessment(disaster, site)
+        satellite_score, satellite_reasons, satellite_blockers, satellite_missing = _satellite_assessment(disaster, site)
         reasons.extend(hazard_reasons)
+        reasons.extend(satellite_reasons)
         blockers.extend(hazard_blockers)
+        blockers.extend(satellite_blockers)
         missing.extend(hazard_missing)
+        missing.extend(satellite_missing)
         missing = sorted(set(missing))
+
+        hazard_score = round(
+            field_hazard_score * (1 - SATELLITE_SHARE_OF_HAZARD)
+            + satellite_score * SATELLITE_SHARE_OF_HAZARD
+        )
 
         route_score = {"clear": 100, "caution": 55, "unsafe": 0}.get(site.get("route_safety"), 0)
         capacity_score = min(100, round(int(site.get("available_capacity", 0)) / max(1, people) * 100))
@@ -241,6 +283,7 @@ def evaluate_shelters(disaster: DisasterType, people: int, shelters: list[dict[s
         proximity_score = max(0, round(100 - min(100, distance * 5)))
         factor_scores = {
             "hazard_safety": hazard_score,
+            "satellite_interpretation": satellite_score,
             "route_access": route_score,
             "capacity": capacity_score,
             "essential_services": service_score,
@@ -261,6 +304,7 @@ def evaluate_shelters(disaster: DisasterType, people: int, shelters: list[dict[s
             blockers=blockers,
             missing_fields=missing,
             data_confidence=confidence,
+            satellite_evidence=site.get("satellite_evidence"),
         ))
 
     eligible = sorted((item for item in evaluated if item.decision == "eligible"), key=lambda item: (-int(item.score or 0), item.shelter_name))

@@ -52,7 +52,23 @@ const specialisedSource: ReferenceSource = {
   use: 'Agency ownership and connector design; no live feed used here',
 }
 
-export const nationwideSources = [censusSource, lgdSource, sachetSource, specialisedSource]
+const copernicusSource: ReferenceSource = {
+  name: 'Copernicus Data Space Ecosystem',
+  publisher: 'European Union Copernicus programme',
+  url: 'https://documentation.dataspace.copernicus.eu/APIs/STAC.html',
+  period: 'Reference accessed 11 Sep 2026',
+  use: 'Sentinel-1/2 scene discovery for a future analyst-verified workflow; no live scene is fetched in this demo',
+}
+
+const nasaEarthdataSource: ReferenceSource = {
+  name: 'NASA Earthdata imagery services',
+  publisher: 'NASA Earth Science Data and Information System',
+  url: 'https://nasa-gibs.github.io/gibs-api-docs/access-basics/',
+  period: 'Reference accessed 11 Sep 2026',
+  use: 'Flood, heat and fire imagery-product reference; no live product is scored in this demo',
+}
+
+export const nationwideSources = [censusSource, lgdSource, sachetSource, specialisedSource, copernicusSource, nasaEarthdataSource]
 
 const p = (name: string, capital: string, lat: number, lng: number, population2011: number, density2011: number | null, scenarioHazards: string[], territorialNote?: string): StateProfile => ({ name, capital, lat, lng, population2011, density2011, scenarioHazards, territorialNote })
 

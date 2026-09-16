@@ -1,11 +1,12 @@
 import os
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from .capacity import calculate_capacity
 from .connectors import connector_catalogue, demo_import_jobs
-from .models import CapacityInput, ConfidenceInput, FieldSurveyInput, PriorityInput, RedZoneRiskInput, RiskWeightsInput, RouteInput, ShelterRecommendationInput, StaticRiskInput
+from .hazard_service import hazard_service, screen_shelters
+from .models import CapacityInput, ConfidenceInput, FieldSurveyInput, HazardShelterScreenInput, PriorityInput, RedZoneRiskInput, RiskWeightsInput, RouteInput, ShelterRecommendationInput, StaticRiskInput
 from .nationwide_reference import SOURCE_REGISTER, STATE_REFERENCES, find_state_reference
 from .routes import compute_google_routes
 from .sample_data import ALERTS, DATA_SOURCES, VILLAGES
@@ -33,7 +34,12 @@ def demo_role(x_demo_role: str = Header(default="district_officer")) -> str:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status":"ok","service":"surakshasetu-api","synthetic_data":True}
+    return {
+        "status": "ok",
+        "service": "surakshasetu-api",
+        "synthetic_data": True,
+        "hazard_integration": "NDMA SACHET live CAP/RSS with supplemental USGS points and dated Bhuvan WMS references",
+    }
 
 
 @app.get("/api/v1/dashboard")
@@ -90,6 +96,40 @@ def get_state_reference(state_name: str, _: str = Depends(demo_role)) -> dict:
     }
 
 
+@app.get("/api/v1/hazards/snapshot")
+def hazard_snapshot(
+    state: str = Query(min_length=2, max_length=80),
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
+    force_refresh: bool = False,
+    _: str = Depends(demo_role),
+) -> dict:
+    """Return source-labelled live alerts/events and dated static references."""
+
+    reference = find_state_reference(state)
+    if not reference:
+        raise HTTPException(status_code=404, detail="State or union territory not found")
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(status_code=422, detail="latitude and longitude must be supplied together")
+    return hazard_service.snapshot(
+        reference["name"],
+        latitude,
+        longitude,
+        force_refresh=force_refresh,
+    )
+
+
+@app.post("/api/v1/hazards/screen-shelters")
+def screen_hazard_shelters(payload: HazardShelterScreenInput, _: str = Depends(demo_role)) -> dict:
+    """Check shelter points only against official CAP geometry; never certify safety."""
+
+    reference = find_state_reference(payload.state)
+    if not reference:
+        raise HTTPException(status_code=404, detail="State or union territory not found")
+    snapshot = hazard_service.snapshot(reference["name"], payload.latitude, payload.longitude)
+    return screen_shelters(snapshot, [item.model_dump() for item in payload.shelters])
+
+
 @app.post("/api/v1/scoring/static-risk")
 def static_risk(payload: StaticRiskInput, _: str = Depends(demo_role)) -> dict:
     return calculate_static_risk(**payload.model_dump()).to_dict()
@@ -125,8 +165,11 @@ def recommend_shelters(payload: ShelterRecommendationInput, _: str = Depends(dem
         "items": results,
         "ranked_count": sum(item["decision"] == "eligible" for item in results),
         "weights": SHELTER_WEIGHTS,
-        "satellite_imagery_used": False,
-        "input_policy": "Surveyed levels, notified hazard records, engineering and field checks, road status, capacity and service audits.",
+        "satellite_evidence_considered": any(item.satellite_evidence is not None for item in payload.shelters),
+        "satellite_evidence_count": sum(item.satellite_evidence is not None for item in payload.shelters),
+        "satellite_data_live": False,
+        "satellite_policy": "Satellite interpretations may warn, reject, or require verification. A non-detection never certifies shelter safety.",
+        "input_policy": "Satellite interpretation plus surveyed levels, notified hazard records, engineering and field checks, road status, capacity and service audits.",
         "notice": "Decision support only. Authorised field verification is required before opening a shelter or moving people.",
     }
 
@@ -161,7 +204,12 @@ def update_risk_weights(payload: RiskWeightsInput, role: str = Depends(demo_role
 @app.get("/api/v1/connectors/status")
 def connector_status(_: str = Depends(demo_role)) -> dict:
     items = connector_catalogue()
-    return {"items": items, "count": len(items), "live_connectors": 0, "demonstration_connectors": 1}
+    return {
+        "items": items,
+        "count": len(items),
+        "live_connectors": sum(item["status"] == "configured_live" for item in items),
+        "demonstration_connectors": sum(item["status"] == "available" and item["id"].startswith("demo-") for item in items),
+    }
 
 
 @app.get("/api/v1/import-jobs")

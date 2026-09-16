@@ -8,7 +8,11 @@ shelter occupancy where authorised local evidence is absent.
 SOURCE_REGISTER = [
     {"name": "Population Census 2011 – Primary Census Abstract", "publisher": "Office of the Registrar General & Census Commissioner, India", "url": "https://censusindia.gov.in/census.website/en/data/population-finder", "period": "2011", "use": "population and density reference baseline"},
     {"name": "Local Government Directory", "publisher": "Ministry of Panchayati Raj, Government of India", "url": "https://lgdirectory.gov.in/demo/downloadDirectory.do", "period": "accessed 2026-09-02", "use": "administrative-name verification"},
-    {"name": "SACHET National Disaster Alert Portal", "publisher": "National Disaster Management Authority", "url": "https://sachet.ndma.gov.in/CapFeed", "period": "reference portal accessed 2026-09-02", "use": "hazard taxonomy and future CAP integration; no live feed used"},
+    {"name": "SACHET public CAP/RSS alerts", "publisher": "National Disaster Management Authority", "url": "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml", "period": "event-driven live feed", "use": "active public alert records; only publisher-supplied CAP polygons/circles are mapped"},
+    {"name": "USGS Earthquake Hazards Program GeoJSON feed", "publisher": "U.S. Geological Survey", "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson", "period": "rolling all-day feed", "use": "supplemental observed epicentre points; no impact radius is inferred"},
+    {"name": "Bhuvan historical flood WMS", "publisher": "National Remote Sensing Centre, ISRO", "url": "https://bhuvan-ras2.nrsc.gov.in/cgi-bin/flood.exe?SERVICE=WMS&REQUEST=GetCapabilities", "period": "dated event/year layers", "use": "historical raster reference for states with verified public layer names; not current warnings"},
+    {"name": "Copernicus Data Space Ecosystem", "publisher": "European Union Copernicus programme", "url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html", "period": "reference accessed 2026-09-11", "use": "Sentinel-1/2 scene discovery for a future analyst-verified workflow; no live scene fetched in this demo"},
+    {"name": "NASA Earthdata imagery services", "publisher": "NASA Earth Science Data and Information System", "url": "https://nasa-gibs.github.io/gibs-api-docs/access-basics/", "period": "reference accessed 2026-09-11", "use": "flood, heat and fire imagery-product reference; no live product scored in this demo"},
 ]
 
 _ROWS = [

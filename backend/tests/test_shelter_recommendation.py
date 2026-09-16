@@ -32,6 +32,26 @@ def safe_site(**overrides):
         "medical_access": "good",
         "fire_clearance_m": 60,
         "vegetation_risk": "low",
+        "satellite_evidence": {
+            "mode": "synthetic_demo",
+            "source_name": "Copernicus / NASA demonstration workflow",
+            "sensor": "derived_product",
+            "scene_id": "DEMO-SAT-001",
+            "captured_at": "2026-09-04T05:30:00Z",
+            "analysis_radius_m": 1000,
+            "resolution_m": 10,
+            "quality": "usable",
+            "analyst_reviewed": False,
+            "hazard_signals": {
+                "flood": "clear",
+                "landslide": "clear",
+                "earthquake": "clear",
+                "cyclone": "clear",
+                "heatwave": "clear",
+                "wildfire": "clear",
+            },
+            "source_url": "https://browser.dataspace.copernicus.eu/",
+        },
     }
     site.update(overrides)
     return site
@@ -80,6 +100,39 @@ class ShelterRecommendationTests(unittest.TestCase):
                 self.assertTrue(result["factor_scores"])
                 self.assertTrue(result["reasons"])
                 self.assertTrue(result["human_verification_required"])
+
+    def test_satellite_observed_floodwater_rejects_otherwise_safe_site(self):
+        site = safe_site()
+        site["satellite_evidence"]["hazard_signals"]["flood"] = "unsafe"
+        result = evaluate_shelters("flood", 250, [site])[0]
+        self.assertEqual(result["decision"], "rejected")
+        self.assertTrue(any("satellite" in reason.lower() for reason in result["blockers"]))
+
+    def test_missing_satellite_evidence_requires_verification(self):
+        result = evaluate_shelters("flood", 250, [safe_site(satellite_evidence=None)])[0]
+        self.assertEqual(result["decision"], "verification_required")
+        self.assertIn("satellite_evidence", result["missing_fields"])
+
+    def test_clear_satellite_signal_cannot_override_unsafe_route(self):
+        result = evaluate_shelters("flood", 250, [safe_site(route_safety="unsafe")])[0]
+        self.assertEqual(result["decision"], "rejected")
+        self.assertTrue(any("route" in reason.lower() for reason in result["blockers"]))
+
+    def test_watch_signal_requires_field_confirmation(self):
+        site = safe_site()
+        site["satellite_evidence"]["hazard_signals"]["flood"] = "watch"
+        result = evaluate_shelters("flood", 250, [site])[0]
+        self.assertEqual(result["decision"], "verification_required")
+        self.assertIn("satellite_field_confirmation", result["missing_fields"])
+
+    def test_satellite_signal_is_disaster_specific_and_provenance_is_returned(self):
+        site = safe_site()
+        site["satellite_evidence"]["hazard_signals"]["wildfire"] = "unsafe"
+        flood = evaluate_shelters("flood", 250, [site])[0]
+        wildfire = evaluate_shelters("wildfire", 250, [site])[0]
+        self.assertEqual(flood["decision"], "eligible")
+        self.assertEqual(wildfire["decision"], "rejected")
+        self.assertEqual(flood["satellite_evidence"]["scene_id"], "DEMO-SAT-001")
 
 
 if __name__ == "__main__":

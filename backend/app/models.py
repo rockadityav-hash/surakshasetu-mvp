@@ -89,6 +89,20 @@ class FieldSurveyInput(BaseModel):
     consent_acknowledged: bool
 
 
+class SatelliteEvidenceInput(BaseModel):
+    mode: Literal["synthetic_demo", "analyst_verified"]
+    source_name: str = Field(min_length=2, max_length=200)
+    sensor: Literal["optical", "sar", "derived_product"]
+    scene_id: str = Field(min_length=2, max_length=200)
+    captured_at: str = Field(min_length=4, max_length=80)
+    analysis_radius_m: int = Field(gt=0, le=100_000)
+    resolution_m: float | None = Field(default=None, gt=0)
+    quality: Literal["usable", "limited", "unusable"]
+    analyst_reviewed: bool = False
+    hazard_signals: dict[Literal["flood", "landslide", "earthquake", "cyclone", "heatwave", "wildfire"], Literal["clear", "watch", "unsafe"]]
+    source_url: str | None = Field(default=None, max_length=1000)
+
+
 class ShelterSafetyInput(BaseModel):
     id: str = Field(min_length=1, max_length=100)
     name: str = Field(min_length=2, max_length=200)
@@ -120,9 +134,30 @@ class ShelterSafetyInput(BaseModel):
     medical_access: Literal["good", "limited", "poor"] | None = None
     fire_clearance_m: float | None = Field(default=None, ge=0)
     vegetation_risk: Literal["low", "moderate", "high"] | None = None
+    satellite_evidence: SatelliteEvidenceInput | None = None
 
 
 class ShelterRecommendationInput(BaseModel):
     disaster: Literal["flood", "landslide", "earthquake", "cyclone", "heatwave", "wildfire"]
     people: int = Field(gt=0, le=1_000_000)
     shelters: list[ShelterSafetyInput] = Field(min_length=1, max_length=500)
+
+
+class HazardShelterPoint(BaseModel):
+    id: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=2, max_length=200)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class HazardShelterScreenInput(BaseModel):
+    state: str = Field(min_length=2, max_length=80)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    shelters: list[HazardShelterPoint] = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def anchor_is_complete(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude must be supplied together")
+        return self
