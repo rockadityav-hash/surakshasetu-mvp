@@ -34,7 +34,7 @@ def safe_site(**overrides):
         "vegetation_risk": "low",
         "satellite_evidence": {
             "mode": "synthetic_demo",
-            "source_name": "Copernicus / NASA demonstration workflow",
+            "source_name": "Copernicus demonstration workflow",
             "sensor": "derived_product",
             "scene_id": "DEMO-SAT-001",
             "captured_at": "2026-09-04T05:30:00Z",

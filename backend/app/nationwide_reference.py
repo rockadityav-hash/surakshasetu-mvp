@@ -12,7 +12,6 @@ SOURCE_REGISTER = [
     {"name": "USGS Earthquake Hazards Program GeoJSON feed", "publisher": "U.S. Geological Survey", "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson", "period": "rolling all-day feed", "use": "supplemental observed epicentre points; no impact radius is inferred"},
     {"name": "Bhuvan historical flood WMS", "publisher": "National Remote Sensing Centre, ISRO", "url": "https://bhuvan-ras2.nrsc.gov.in/cgi-bin/flood.exe?SERVICE=WMS&REQUEST=GetCapabilities", "period": "dated event/year layers", "use": "historical raster reference for states with verified public layer names; not current warnings"},
     {"name": "Copernicus Data Space Ecosystem", "publisher": "European Union Copernicus programme", "url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html", "period": "reference accessed 2026-09-11", "use": "Sentinel-1/2 scene discovery for a future analyst-verified workflow; no live scene fetched in this demo"},
-    {"name": "NASA Earthdata imagery services", "publisher": "NASA Earth Science Data and Information System", "url": "https://nasa-gibs.github.io/gibs-api-docs/access-basics/", "period": "reference accessed 2026-09-11", "use": "flood, heat and fire imagery-product reference; no live product scored in this demo"},
 ]
 
 _ROWS = [
