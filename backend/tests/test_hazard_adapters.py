@@ -91,6 +91,24 @@ class HazardAdapterTests(unittest.TestCase):
         self.assertEqual(len(second.features), 1)
         self.assertEqual(cap_headers, [None, {"If-None-Match": '"cap-v1"'}])
 
+    def test_sachet_rendered_html_follows_only_official_cap_links(self):
+        cap_url = 'https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=123'
+        html = f'<html><body><a href="https://example.org/evil">Bihar</a><a href="{cap_url}">Bihar flood warning</a></body></html>'.encode()
+        def fetcher(url, **_kwargs):
+            if url.endswith('rss_india.xml'):
+                return HttpDocument(html, url, 200, {})
+            self.assertEqual(url, cap_url)
+            return HttpDocument(cap_xml(), url, 200, {})
+        result = NdmaSachetAdapter(fetcher=fetcher, match_terms=('bihar',)).fetch(now=NOW)
+        self.assertEqual(len(result.features), 1)
+        self.assertEqual(result.features[0]['properties']['geometry_origin'], 'official_polygon')
+
+    def test_unrecognised_html_is_not_reported_as_success(self):
+        def fetcher(url, **_kwargs):
+            return HttpDocument(b'<html><body>Service unavailable</body></html>', url, 200, {})
+        with self.assertRaises(ValueError):
+            NdmaSachetAdapter(fetcher=fetcher).fetch(now=NOW)
+
     def test_weather_wording_is_not_upgraded_to_a_confirmed_flood(self):
         self.assertEqual(normalize_hazard_type("Heavy rainfall warning"), "heavy_rain")
         self.assertEqual(normalize_hazard_type("Thunderstorm with lightning warning"), "thunderstorm")

@@ -7,6 +7,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
+from html.parser import HTMLParser
 import re
 from threading import RLock
 from typing import Any, Callable
@@ -20,6 +21,54 @@ from .http import HttpDocument, fetch_url
 
 DEFAULT_NDMA_RSS_URL = "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml"
 MAX_XML_BYTES = 2_000_000
+
+
+class SachetHtmlIndex(HTMLParser):
+    """Read links from the public SACHET feed's rendered alert index."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[tuple[str, str]] = []
+        self._link: str | None = None
+        self._text: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == 'a':
+            href = dict(attrs).get('href') or ''
+            parsed = urlparse(href)
+            if (parsed.scheme == 'https' and parsed.hostname == 'sachet.ndma.gov.in'
+                    and parsed.path == '/cap_public_website/FetchXMLFile' and parsed.query):
+                self._link, self._text = href, []
+
+    def handle_data(self, data: str) -> None:
+        if self._link:
+            self._text.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == 'a' and self._link:
+            self.links.append((self._link, ''.join(self._text).strip()))
+            self._link, self._text = None, []
+
+
+def sachet_html_items(payload: bytes) -> list[ElementTree.Element]:
+    if len(payload) > MAX_XML_BYTES:
+        raise ValueError('SACHET HTML index exceeds size limit.')
+    parser = SachetHtmlIndex()
+    parser.feed(payload.decode('utf-8', errors='replace'))
+    parser.close()
+    items = []
+    seen = set()
+    for url, title in parser.links:
+        if url in seen or not title:
+            continue
+        seen.add(url)
+        item = ElementTree.Element('item')
+        for key, value in (('title', title), ('link', url), ('guid', url)):
+            ElementTree.SubElement(item, key).text = value
+        items.append(item)
+    if not items:
+        raise ValueError('SACHET HTML index contains no recognised CAP links.')
+    return items
 
 
 def _utc_now() -> datetime:
@@ -368,15 +417,21 @@ class NdmaSachetAdapter(HazardFeedAdapter):
         if document.status == 304:
             return HazardFetchResult([], checked_at, etag=response_etag, not_modified=True)
 
-        root = parse_xml_safely(document.body)
-        if _local_name(root.tag) == "alert":
-            feature = normalize_cap_alert(root, document_url=document.final_url, fetched_at=checked_at, now=checked_at)
-            return HazardFetchResult(_apply_lifecycle([feature] if feature else []), checked_at, etag=response_etag)
+        prefix = document.body.lstrip().lower()[:256]
+        if prefix.startswith(b'<html') or prefix.startswith(b'<!doctype html'):
+            all_items = sachet_html_items(document.body)
+        else:
+            root = parse_xml_safely(document.body)
+            if _local_name(root.tag) == "alert":
+                feature = normalize_cap_alert(root, document_url=document.final_url, fetched_at=checked_at, now=checked_at)
+                return HazardFetchResult(_apply_lifecycle([feature] if feature else []), checked_at, etag=response_etag)
+            if _local_name(root.tag) not in {'rss', 'feed', 'RDF'}:
+                raise ValueError('Unrecognised SACHET feed format.')
+            all_items = [node for node in root.iter() if _local_name(node.tag) in {"item", "entry"}]
 
         # The SACHET RSS document is newest-first. Select from the beginning and
         # pre-filter before following CAP links so a request for one state never
         # downloads or returns arbitrary alerts from another state.
-        all_items = [node for node in root.iter() if _local_name(node.tag) in {"item", "entry"}]
         items = [item for item in all_items if self._item_matches(item)][: self._max_items]
         fallback_features = [normalize_rss_item(item, feed_url=document.final_url, fetched_at=checked_at, now=checked_at) for item in items]
         cap_jobs = [(index, url) for index, item in enumerate(items) if (url := self._cap_url(item))]
