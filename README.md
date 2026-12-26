@@ -2,6 +2,13 @@
 
 **Intelligent Hazard-Based Red-Zone Identification, Carrying-Capacity Assessment, and Relocation Prioritisation for Vulnerable Habitations**
 
+## License
+
+Original project material is proprietary and all rights are reserved by its
+respective copyright holders. See [LICENSE](./LICENSE) for permissions and
+third-party exceptions. Public GitHub visibility permits viewing and forking
+through GitHub under its Terms of Service.
+
 SurakshaSetu is a working React + TypeScript and FastAPI MVP for district disaster-management officials. It combines explainable hazard risk, population exposure, candidate-site capacity, access context, official warnings and field observations in one responsive decision-support interface.
 
 > **Safety boundary:** SurakshaSetu never issues evacuation, relocation, or land-acquisition orders. Every priority and route recommendation is provisional and displays **Official verification required**. Final action must be verified and authorised by DDMA, SDMA, or another competent authority.
